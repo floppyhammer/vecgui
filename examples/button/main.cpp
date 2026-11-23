@@ -18,7 +18,7 @@ class MyNode : public Node {
 
         {
             auto button = std::make_shared<Button>();
-            button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             vbox_container->add_child(button);
 
             auto callback = []() { Logger::info("Button triggered"); };
@@ -28,13 +28,13 @@ class MyNode : public Node {
         {
             auto button = std::make_shared<Button>();
             button->set_icon_normal(std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Node_Button.svg")));
-            button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             vbox_container->add_child(button);
         }
 
         {
             auto check_button = std::make_shared<CheckButton>();
-            check_button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+            check_button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             vbox_container->add_child(check_button);
 
             auto callback = [](bool toggled) { Logger::info("Button toggled"); };
@@ -55,7 +55,7 @@ class MyNode : public Node {
 
             for (int i = 0; i < 3; ++i) {
                 auto check_button = std::make_shared<RadioButton>();
-                check_button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+                check_button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
                 container_group->add_child(check_button);
                 button_group->add_button(check_button);
             }

@@ -53,7 +53,7 @@ class MyScene : public Node {
         // 2. Add a button
         auto button = std::make_shared<Button>();
         button->set_text("Click Me!");
-        button->container_sizing.flag_h = ContainerSizingFlag::Fill;
+        button->set_container_sizing_h(ContainerSizingFlag::Fill);
         hbox->add_child(button);
     }
 };

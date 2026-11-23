@@ -23,17 +23,17 @@ class MyNode : public Node {
             hbox_container->add_child(button);
 
             if (_ == 0) {
-                button->container_sizing.flag_h = ContainerSizingFlag::ShrinkCenter;
-                button->container_sizing.flag_v = ContainerSizingFlag::Fill;
+                button->set_container_sizing_h(ContainerSizingFlag::ShrinkCenter);
+                button->set_container_sizing_v(ContainerSizingFlag::Fill);
             }
             if (_ == 1) {
-                button->container_sizing.flag_v = ContainerSizingFlag::ShrinkStart;
+                button->set_container_sizing_v(ContainerSizingFlag::ShrinkStart);
             }
             if (_ == 2) {
-                button->container_sizing.flag_v = ContainerSizingFlag::ShrinkCenter;
+                button->set_container_sizing_v(ContainerSizingFlag::ShrinkCenter);
             }
             if (_ == 3) {
-                button->container_sizing.flag_v = ContainerSizingFlag::ShrinkEnd;
+                button->set_container_sizing_v(ContainerSizingFlag::ShrinkEnd);
             }
         }
         hbox_container->set_size({800, 100});
@@ -49,17 +49,17 @@ class MyNode : public Node {
             vbox_container->add_child(button);
 
             if (_ == 0) {
-                button->container_sizing.flag_v = ContainerSizingFlag::ShrinkCenter;
-                button->container_sizing.flag_h = ContainerSizingFlag::Fill;
+                button->set_container_sizing_v(ContainerSizingFlag::ShrinkCenter);
+                button->set_container_sizing_h(ContainerSizingFlag::Fill);
             }
             if (_ == 1) {
-                button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+                button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             }
             if (_ == 2) {
-                button->container_sizing.flag_h = ContainerSizingFlag::ShrinkCenter;
+                button->set_container_sizing_h(ContainerSizingFlag::ShrinkCenter);
             }
             if (_ == 3) {
-                button->container_sizing.flag_h = ContainerSizingFlag::ShrinkEnd;
+                button->set_container_sizing_h(ContainerSizingFlag::ShrinkEnd);
             }
         }
         vbox_container->set_size({200, 300});
@@ -111,19 +111,19 @@ class MyNode : public Node {
             auto b1 = std::make_shared<Button>();
             b1->set_text("B1");
             b1->set_custom_minimum_size({50, 40});
-            b1->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            b1->set_container_sizing_h(ContainerSizingFlag::Fill);
             hbox->add_child(b1);
 
             auto b2 = std::make_shared<Button>();
             b2->set_text("B2");
             b2->set_custom_minimum_size({150, 40});
-            b2->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            b2->set_container_sizing_h(ContainerSizingFlag::Fill);
             hbox->add_child(b2);
 
             auto b3 = std::make_shared<Button>();
             b3->set_text("B3");
             b3->set_custom_minimum_size({100, 40});
-            b3->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            b3->set_container_sizing_h(ContainerSizingFlag::Fill);
             hbox->add_child(b3);
 
             // Total min width = 320. Set to 400 (80 extra).

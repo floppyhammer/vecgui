@@ -11,7 +11,7 @@ namespace vecgui {
 SplitContainer::SplitContainer() {
     type = NodeType::SplitContainer;
 
-    container_sizing.flag_h = ContainerSizingFlag::Fill;
+    set_container_sizing_h(ContainerSizingFlag::Fill);
 }
 
 void SplitContainer::adjust_layout() {

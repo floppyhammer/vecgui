@@ -42,10 +42,10 @@ void GridContainer::adjust_layout() {
         col_min_widths[col_idx] = std::max(col_min_widths[col_idx], child_min_size.x);
         row_min_heights[row_idx] = std::max(row_min_heights[row_idx], child_min_size.y);
 
-        if (child->container_sizing.expand_h()) {
+        if (child->get_container_sizing().expand_h()) {
             col_expanding[col_idx] = true;
         }
-        if (child->container_sizing.expand_v()) {
+        if (child->get_container_sizing().expand_v()) {
             row_expanding[row_idx] = true;
         }
     }
@@ -163,7 +163,7 @@ void GridContainer::adjust_layout() {
         float pos_y = cell_y;
 
         // Horizontal sizing
-        switch (child->container_sizing.flag_h) {
+        switch (child->get_container_sizing().flag_h) {
             case ContainerSizingFlag::NoExpand:
             case ContainerSizingFlag::Fill:
                 final_w = cell_w;
@@ -184,7 +184,7 @@ void GridContainer::adjust_layout() {
         }
 
         // Vertical sizing
-        switch (child->container_sizing.flag_v) {
+        switch (child->get_container_sizing().flag_v) {
             case ContainerSizingFlag::NoExpand:
             case ContainerSizingFlag::Fill:
                 final_h = cell_h;

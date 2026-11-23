@@ -38,7 +38,7 @@ class MyNode : public Node {
         {
             auto label = std::make_shared<Label>();
             label->set_text(text);
-            label->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            label->set_container_sizing_h(ContainerSizingFlag::Fill);
             label->debug_box = StyleBox::simple_outline();
 
             s_container->add_child(label);
@@ -49,7 +49,7 @@ class MyNode : public Node {
             auto label = std::make_shared<Label>();
             label->set_word_wrap(true);
             label->set_text(text);
-            label->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            label->set_container_sizing_h(ContainerSizingFlag::Fill);
             label->debug_box = StyleBox::simple_outline();
 
             s_container->add_child(label);

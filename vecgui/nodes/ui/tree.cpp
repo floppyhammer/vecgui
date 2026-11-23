@@ -102,7 +102,7 @@ void Tree::on_ready() {
 
 TreeItem::TreeItem(GuiContext *context) {
     label = std::make_shared<Label>();
-    label->container_sizing.flag_v = ContainerSizingFlag::Fill;
+    label->set_container_sizing_v(ContainerSizingFlag::Fill);
     label->set_vertical_alignment(Alignment::Center);
 
     icon = std::make_shared<TextureRect>();
@@ -141,7 +141,7 @@ TreeItem::TreeItem(GuiContext *context) {
     container->add_child(icon);
     container->add_child(label);
 
-    collapse_button->container_sizing.flag_v = ContainerSizingFlag::Fill;
+    collapse_button->set_container_sizing_v(ContainerSizingFlag::Fill);
 
     theme_selected.bg_color = ColorU(100, 100, 100, 150);
 }

@@ -25,7 +25,7 @@ class MyNode : public Node {
 
         for (int i = 0; i < 20; i++) {
             auto button = std::make_shared<Button>();
-            button->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            button->set_container_sizing_h(ContainerSizingFlag::Fill);
             vbox_container->add_child(button);
         }
     }

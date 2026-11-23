@@ -71,6 +71,14 @@ struct ContainerSizing {
     bool expand_v() const {
         return flag_v != ContainerSizingFlag::NoExpand;
     }
+
+    bool operator==(const ContainerSizing &other) const {
+        return flag_h == other.flag_h && flag_v == other.flag_v;
+    }
+
+    bool operator!=(const ContainerSizing &other) const {
+        return !(*this == other);
+    }
 };
 
 class NodeUi : public Node {
@@ -146,7 +154,13 @@ public:
 
     Vec2F get_scale() const;
 
-    ContainerSizing container_sizing{};
+    void set_container_sizing(const ContainerSizing &new_sizing);
+
+    const ContainerSizing &get_container_sizing() const;
+
+    void set_container_sizing_h(ContainerSizingFlag flag_h);
+
+    void set_container_sizing_v(ContainerSizingFlag flag_v);
 
     Vec2F get_local_mouse_position() const;
 
@@ -185,6 +199,8 @@ public:
     std::optional<StyleBox> debug_box;
 
 protected:
+    ContainerSizing container_sizing{};
+
     Vec2F size{16, 16};
 
     /// Transform.

@@ -13,7 +13,7 @@ CollapseContainer::CollapseContainer(CollapseButtonType button_type) : button_ty
 
     set_color(ColorU(78, 135, 82));
 
-    container_sizing.flag_h = ContainerSizingFlag::Fill;
+    set_container_sizing_h(ContainerSizingFlag::Fill);
 }
 
 void CollapseContainer::on_ready() {

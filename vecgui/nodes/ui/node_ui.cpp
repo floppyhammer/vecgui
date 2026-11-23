@@ -187,6 +187,37 @@ Vec2F NodeUi::get_scale() const {
     return scale;
 }
 
+void NodeUi::set_container_sizing(const ContainerSizing &new_sizing) {
+    if (container_sizing == new_sizing) {
+        return;
+    }
+
+    container_sizing = new_sizing;
+    queue_relayout();
+}
+
+const ContainerSizing &NodeUi::get_container_sizing() const {
+    return container_sizing;
+}
+
+void NodeUi::set_container_sizing_h(ContainerSizingFlag flag_h) {
+    if (container_sizing.flag_h == flag_h) {
+        return;
+    }
+
+    container_sizing.flag_h = flag_h;
+    queue_relayout();
+}
+
+void NodeUi::set_container_sizing_v(ContainerSizingFlag flag_v) {
+    if (container_sizing.flag_v == flag_v) {
+        return;
+    }
+
+    container_sizing.flag_v = flag_v;
+    queue_relayout();
+}
+
 void NodeUi::set_position(Vec2F new_position) {
     position = new_position;
 }

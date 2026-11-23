@@ -33,7 +33,7 @@ class MyNode : public Node {
         vbox_container->add_child(hbox_container);
 
         auto text_edit = std::make_shared<TextEdit>();
-        text_edit->container_sizing.flag_h = ContainerSizingFlag::Fill;
+        text_edit->set_container_sizing_h(ContainerSizingFlag::Fill);
         hbox_container->add_child(text_edit);
 
         auto file_dialog = std::make_shared<FileDialog>();
@@ -55,7 +55,7 @@ class MyNode : public Node {
 
         auto confirm_button = std::make_shared<Button>();
         confirm_button->set_text("Confirm");
-        confirm_button->container_sizing.flag_h = ContainerSizingFlag::ShrinkStart;
+        confirm_button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
         vbox_container->add_child(confirm_button);
     }
 };

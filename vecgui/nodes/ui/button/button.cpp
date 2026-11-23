@@ -16,7 +16,7 @@ Button::Button() {
     label->set_text("Button");
     label->set_horizontal_alignment(Alignment::Center);
     label->set_vertical_alignment(Alignment::Center);
-    label->container_sizing.flag_h = ContainerSizingFlag::Fill;
+    label->set_container_sizing_h(ContainerSizingFlag::Fill);
     label->set_mouse_filter(MouseFilter::Ignore);
 
     icon_rect = std::make_shared<TextureRect>();
@@ -257,14 +257,14 @@ void Button::set_text(const std::string &text) {
     if (text.empty()) {
         label->set_text("");
         label->set_visibility(false);
-        icon_rect->container_sizing.flag_h = ContainerSizingFlag::Fill;
+        icon_rect->set_container_sizing_h(ContainerSizingFlag::Fill);
         queue_relayout();
         return;
     }
 
     label->set_text(text);
     label->set_visibility(true);
-    icon_rect->container_sizing.flag_h = icon_expand_ ? ContainerSizingFlag::Fill : ContainerSizingFlag::NoExpand;
+    icon_rect->set_container_sizing_h(icon_expand_ ? ContainerSizingFlag::Fill : ContainerSizingFlag::NoExpand);
     queue_relayout();
 }
 
@@ -305,12 +305,12 @@ void Button::set_icon_pressed(const std::shared_ptr<Image> &icon) {
 void Button::set_icon_expand(bool enable) {
     icon_expand_ = enable;
     if (label->get_text().empty()) {
-        icon_rect->container_sizing.flag_h = ContainerSizingFlag::Fill;
+        icon_rect->set_container_sizing_h(ContainerSizingFlag::Fill);
     } else {
         if (enable) {
-            icon_rect->container_sizing.flag_h = ContainerSizingFlag::Fill;
+            icon_rect->set_container_sizing_h(ContainerSizingFlag::Fill);
         } else {
-            icon_rect->container_sizing.flag_h = ContainerSizingFlag::NoExpand;
+            icon_rect->set_container_sizing_h(ContainerSizingFlag::NoExpand);
         }
     }
     queue_relayout();

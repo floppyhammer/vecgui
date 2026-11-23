@@ -19,11 +19,11 @@ void BoxContainer::adjust_layout() {
         }
 
         if (horizontal) {
-            if (ui_child->container_sizing.expand_h()) {
+            if (ui_child->get_container_sizing().expand_h()) {
                 expanding_children.push_back(ui_child);
             }
         } else {
-            if (ui_child->container_sizing.expand_v()) {
+            if (ui_child->get_container_sizing().expand_v()) {
                 expanding_children.push_back(ui_child);
             }
         }
@@ -109,7 +109,7 @@ void BoxContainer::adjust_layout() {
             float height = 0;
 
             // 处理水平方向
-            switch (ui_child->container_sizing.flag_h) {
+            switch (ui_child->get_container_sizing().flag_h) {
                 case ContainerSizingFlag::NoExpand:
                 case ContainerSizingFlag::Fill: {
                     pos_x = pos_shift;
@@ -129,7 +129,7 @@ void BoxContainer::adjust_layout() {
             }
 
             // 处理垂直方向 (纵向填充逻辑保持不变)
-            switch (ui_child->container_sizing.flag_v) {
+            switch (ui_child->get_container_sizing().flag_v) {
                 case ContainerSizingFlag::NoExpand:
                 case ContainerSizingFlag::Fill: {
                     height = size.y;
@@ -158,7 +158,7 @@ void BoxContainer::adjust_layout() {
             float width = 0;
 
             // 处理垂直方向
-            switch (ui_child->container_sizing.flag_v) {
+            switch (ui_child->get_container_sizing().flag_v) {
                 case ContainerSizingFlag::NoExpand:
                 case ContainerSizingFlag::Fill: {
                     pos_y = pos_shift;
@@ -178,7 +178,7 @@ void BoxContainer::adjust_layout() {
             }
 
             // 处理水平方向
-            switch (ui_child->container_sizing.flag_h) {
+            switch (ui_child->get_container_sizing().flag_h) {
                 case ContainerSizingFlag::NoExpand:
                 case ContainerSizingFlag::Fill: {
                     width = size.x;
