@@ -468,10 +468,12 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
                 max_x = std::max(max_x, glyph_positions[k].x + glyphs[k].x_advance);
             }
             if (min_x <= max_x) {
-                float y = glyph_positions[i].y + glyphs[i].ascent + style.shadow_offset.y + std::max(2.0f, glyphs[i].font_size * 0.08f);
+                float y = glyph_positions[i].y + glyphs[i].ascent + style.shadow_offset.y +
+                          std::max(2.0f, glyphs[i].font_size * 0.08f);
                 float thickness = std::max(1.0f, glyphs[i].font_size / 16.0f);
                 Pathfinder::Path2d underline_shadow_path;
-                underline_shadow_path.add_rect(RectF(min_x + style.shadow_offset.x, y, max_x + style.shadow_offset.x, y + thickness), 0);
+                underline_shadow_path.add_rect(
+                    RectF(min_x + style.shadow_offset.x, y, max_x + style.shadow_offset.x, y + thickness), 0);
                 combined_shadow_path.add_path(underline_shadow_path, style.local_transform);
             }
         }
@@ -522,7 +524,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
 
     // 2. Draw glyph strokes. The strokes go below the fills.
     for (int i = 0; i < glyphs.size();) {
-        auto& g = glyphs[i];
+        auto &g = glyphs[i];
         if (g.emoji || g.skip_drawing || g.style.opacity * opacity <= 0.0f) {
             i++;
             continue;
@@ -535,12 +537,10 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         int j = i + 1;
         while (j < glyphs.size() && glyphs[j].style.stroke_color == style.stroke_color &&
                glyphs[j].style.stroke_width == style.stroke_width &&
-               glyphs[j].style.local_transform == style.local_transform &&
-               glyphs[j].style.opacity == style.opacity && glyphs[j].style.italic == style.italic &&
-               glyphs[j].style.bold == style.bold &&
+               glyphs[j].style.local_transform == style.local_transform && glyphs[j].style.opacity == style.opacity &&
+               glyphs[j].style.italic == style.italic && glyphs[j].style.bold == style.bold &&
                glyphs[j].style.underline == style.underline &&
-               glyphs[j].style.clipping_progress == style.clipping_progress &&
-               get_line_index(j) == current_line_idx) {
+               glyphs[j].style.clipping_progress == style.clipping_progress && get_line_index(j) == current_line_idx) {
             j++;
         }
 
@@ -596,7 +596,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         }
 
         for (int k = i; k < j; k++) {
-            auto& gk = glyphs[k];
+            auto &gk = glyphs[k];
             if (gk.emoji || gk.skip_drawing) continue;
 
             auto baseline_xform = Transform2::from_translation({0, gk.ascent});
@@ -933,7 +933,8 @@ std::string replace_all(std::string str, const std::string &from, const std::str
 
 std::shared_ptr<Pathfinder::SvgScene> VectorServer::load_svg(const GuiContext *context,
                                                              const std::string &path,
-                                                             bool override_with_accent_color) {
+                                                             std::optional<ColorU> target_color,
+                                                             std::optional<ColorU> override_color) {
     if (!context || !context->engine) {
         return nullptr;
     }
@@ -946,14 +947,27 @@ std::shared_ptr<Pathfinder::SvgScene> VectorServer::load_svg(const GuiContext *c
 
     auto str = std::string(bytes.begin(), bytes.end());
 
-    if (override_with_accent_color) {
-        if (context->default_resource) {
-            auto default_theme = context->default_resource->get_default_theme();
-            str = replace_all(str, "#000000", default_theme->accent_color.to_hex());
+    const Pathfinder::ColorU *target_ptr = nullptr;
+    const Pathfinder::ColorU *repl_ptr = nullptr;
+
+    Pathfinder::ColorU t_col;
+    Pathfinder::ColorU r_col;
+
+    if (target_color.has_value()) {
+        t_col = target_color.value();
+        target_ptr = &t_col;
+
+        if (override_color.has_value()) {
+            r_col = override_color.value();
+        } else if (context->default_resource) {
+            r_col = context->default_resource->get_default_theme()->accent_color;
+        } else {
+            r_col = t_col;
         }
+        repl_ptr = &r_col;
     }
 
-    auto svg_scene = std::make_shared<Pathfinder::SvgScene>(str, *canvas);
+    auto svg_scene = std::make_shared<Pathfinder::SvgScene>(str, *canvas, target_ptr, repl_ptr);
 
     return svg_scene;
 }

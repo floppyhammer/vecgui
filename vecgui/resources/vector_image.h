@@ -26,7 +26,15 @@ public:
     explicit VectorImage(Vec2I _size);
 
     /// Create from an SVG file.
-    VectorImage(const GuiContext *context, const std::string &path, bool override_with_accent_color = false);
+    VectorImage(const GuiContext *context,
+                const std::string &path,
+                std::optional<ColorU> target_color = std::nullopt,
+                std::optional<ColorU> override_color = std::nullopt);
+
+    VectorImage(const GuiContext *context, const std::string &path, bool override_with_accent_color)
+        : VectorImage(
+              context, path, override_with_accent_color ? std::optional(ColorU::black()) : std::nullopt, std::nullopt) {
+    }
 
     /// Create empty with a specific size.
     static std::shared_ptr<VectorImage> from_empty(Vec2I _size);

@@ -24,10 +24,13 @@ std::shared_ptr<VectorImage> VectorImage::from_empty(Vec2I _size) {
     return texture;
 }
 
-VectorImage::VectorImage(const GuiContext *context, const std::string &path, bool override_with_accent_color) {
+VectorImage::VectorImage(const GuiContext *context,
+                         const std::string &path,
+                         std::optional<ColorU> target_color,
+                         std::optional<ColorU> override_color) {
     type = ImageType::Vector;
 
-    svg_scene = context->vector_server->load_svg(context, path, override_with_accent_color);
+    svg_scene = context->vector_server->load_svg(context, path, target_color, override_color);
 
     size = svg_scene->get_size().to_i32();
 }

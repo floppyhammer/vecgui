@@ -71,7 +71,8 @@ public:
 
     std::shared_ptr<Pathfinder::SvgScene> load_svg(const GuiContext *context,
                                                    const std::string &path,
-                                                   bool override_with_accent_color = false);
+                                                   std::optional<ColorU> target_color = std::nullopt,
+                                                   std::optional<ColorU> override_color = std::nullopt);
 
     std::shared_ptr<Pathfinder::Canvas> get_canvas() const;
 
