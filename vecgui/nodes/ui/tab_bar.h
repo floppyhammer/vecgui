@@ -26,6 +26,7 @@ public:
     TabBar();
 
     void update(double dt) override;
+    void after_update(double dt) override;
     void adjust_layout() override;
     void calc_minimum_size() override;
     void draw() override;

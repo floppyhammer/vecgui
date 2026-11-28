@@ -32,6 +32,10 @@ void TabBar::update(double dt) {
         tab_buttons[*current_tab]->set_toggled(true);
         current_tab_changed = false;
     }
+}
+
+void TabBar::after_update(double dt) {
+    NodeUi::after_update(dt);
 
     if (current_tab.has_value() && *current_tab < tab_buttons.size()) {
         const auto &target_btn = tab_buttons[*current_tab];
@@ -39,10 +43,14 @@ void TabBar::update(double dt) {
         float target_w = target_btn->get_size().x;
 
         if (!indicator_initialized) {
+            // Instantly snap to target position on first entry or tab sync
+            // without animation, avoiding first-frame position flashes.
             indicator_x = target_x;
             indicator_w = target_w;
             indicator_initialized = true;
         } else {
+            // Smoothly interpolate (slide) towards the target position
+            // when switching between tabs.
             float t = 1.0f - std::exp(-indicator_animation_speed * static_cast<float>(dt));
             indicator_x += (target_x - indicator_x) * t;
             indicator_w += (target_w - indicator_w) * t;

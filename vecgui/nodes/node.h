@@ -71,6 +71,11 @@ public:
 
     virtual void update(double dt);
 
+    /// Called after the layout system has computed positions and sizes for all nodes.
+    /// Used to update data after layout settling, preventing first-frame geometry race conditions and flashing.
+    virtual void after_update(double dt) {
+    }
+
     virtual void draw();
 
     /// For special nodes (e.g. RenderTarget, ProxyWindow, ScrollContainer).

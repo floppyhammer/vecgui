@@ -260,6 +260,13 @@ void SceneTree::process(double dt) {
 
     // Update global transform for each node.
     transform_system(root.get());
+
+    for (auto& node : nodes) {
+        if (!node->ready_) {
+            continue;
+        }
+        node->after_update(dt);
+    }
 }
 
 bool SceneTree::render() const {
