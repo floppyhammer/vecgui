@@ -29,6 +29,7 @@ public:
     void adjust_layout() override;
     void calc_minimum_size() override;
     void draw() override;
+    void post_draw_children() override;
 
     uint32_t add_tab(const std::string &title = "");
     void set_tab_title(uint32_t index, const std::string &title);
@@ -49,13 +50,24 @@ public:
     void set_tab_alignment(TabAlignment alignment);
     TabAlignment get_tab_alignment() const;
 
+    void set_indicator_height(float height);
+    float get_indicator_height() const;
+
+    void set_indicator_animation_speed(float speed);
+    float get_indicator_animation_speed() const;
+
+    void set_indicator_on_top(bool on_top);
+    bool is_indicator_on_top() const;
+
     void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
 
     std::optional<StyleBox> theme_override_tab_bg;
+    std::optional<ColorU> theme_override_indicator_color;
 
 protected:
     void reload_tab_buttons();
     void emit_tab_changed();
+    void draw_indicator();
 
     bool tabs_dirty = true;
     std::vector<std::string> tab_titles;
@@ -75,6 +87,13 @@ protected:
     std::vector<std::shared_ptr<Button>> tab_buttons;
 
     std::vector<AnyCallable<void>> tab_changed_callbacks;
+
+    float indicator_x = 0.0f;
+    float indicator_w = 0.0f;
+    bool indicator_initialized = false;
+    float indicator_height = 4.0f;
+    float indicator_animation_speed = 16.0f;
+    bool indicator_on_top = true;
 };
 
 } // namespace vecgui

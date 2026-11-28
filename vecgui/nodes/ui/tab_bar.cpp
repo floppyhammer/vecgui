@@ -1,5 +1,7 @@
 #include "tab_bar.h"
 
+#include <cmath>
+
 #include "../../resources/default_resource.h"
 #include "container/scroll_container.h"
 
@@ -29,6 +31,24 @@ void TabBar::update(double dt) {
     if (current_tab_changed && current_tab.has_value() && *current_tab < tab_buttons.size()) {
         tab_buttons[*current_tab]->set_toggled(true);
         current_tab_changed = false;
+    }
+
+    if (current_tab.has_value() && *current_tab < tab_buttons.size()) {
+        const auto &target_btn = tab_buttons[*current_tab];
+        float target_x = target_btn->get_position().x;
+        float target_w = target_btn->get_size().x;
+
+        if (!indicator_initialized) {
+            indicator_x = target_x;
+            indicator_w = target_w;
+            indicator_initialized = true;
+        } else {
+            float t = 1.0f - std::exp(-indicator_animation_speed * static_cast<float>(dt));
+            indicator_x += (target_x - indicator_x) * t;
+            indicator_w += (target_w - indicator_w) * t;
+        }
+    } else {
+        indicator_initialized = false;
     }
 }
 
@@ -73,6 +93,45 @@ void TabBar::draw() {
     }
 }
 
+void TabBar::post_draw_children() {
+    NodeUi::post_draw_children();
+    draw_indicator();
+}
+
+void TabBar::draw_indicator() {
+    if (!current_tab.has_value() || tab_buttons.empty() || !indicator_initialized) {
+        return;
+    }
+
+    auto context = get_context();
+    if (!context) {
+        return;
+    }
+
+    auto vs = context->vector_server;
+    auto default_theme = context->default_resource->get_default_theme();
+
+    ColorU color = theme_override_indicator_color.value_or(default_theme->accent_color);
+
+    Vec2F global_pos = get_global_position();
+    float hscroll = button_scroll_container ? button_scroll_container->get_hscroll() : 0.0f;
+    float container_height = size.y;
+
+    float y = indicator_on_top ? 0.0f : (container_height - indicator_height);
+    Vec2F pos = global_pos + Vec2F(indicator_x - hscroll, y);
+    Vec2F line_size = Vec2F(indicator_w, indicator_height);
+
+    if (line_size.x <= 0 || line_size.y <= 0) {
+        return;
+    }
+
+    StyleBox style;
+    style.bg_color = color;
+    style.corner_radius = 0;
+
+    vs->draw_style_box(style, pos, line_size);
+}
+
 uint32_t TabBar::add_tab(const std::string &title) {
     tab_titles.push_back(title.empty() ? "TAB" : title);
     tab_disabled_states.push_back(false);
@@ -108,6 +167,7 @@ void TabBar::remove_tab(uint32_t index) {
             if (current_tab.value() == index) {
                 if (tab_titles.empty()) {
                     current_tab.reset();
+                    indicator_initialized = false;
                 } else if (index >= tab_titles.size()) {
                     set_current_tab(static_cast<uint32_t>(tab_titles.size() - 1));
                 } else {
@@ -124,6 +184,7 @@ void TabBar::clear_tabs() {
     tab_titles.clear();
     tab_disabled_states.clear();
     current_tab.reset();
+    indicator_initialized = false;
     tabs_dirty = true;
 }
 
@@ -225,6 +286,30 @@ void TabBar::set_tab_alignment(TabAlignment alignment) {
 
 TabAlignment TabBar::get_tab_alignment() const {
     return tab_alignment;
+}
+
+void TabBar::set_indicator_height(float height) {
+    indicator_height = height;
+}
+
+float TabBar::get_indicator_height() const {
+    return indicator_height;
+}
+
+void TabBar::set_indicator_animation_speed(float speed) {
+    indicator_animation_speed = speed;
+}
+
+float TabBar::get_indicator_animation_speed() const {
+    return indicator_animation_speed;
+}
+
+void TabBar::set_indicator_on_top(bool on_top) {
+    indicator_on_top = on_top;
+}
+
+bool TabBar::is_indicator_on_top() const {
+    return indicator_on_top;
 }
 
 void TabBar::reload_tab_buttons() {
