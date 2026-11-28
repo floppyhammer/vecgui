@@ -22,6 +22,7 @@ const char *NodeNames[] = {
     "VBoxContainer",
     "ScrollContainer",
     "TabContainer",
+    "TabBar",
 
     "Button",
     "MenuButton",

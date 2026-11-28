@@ -299,7 +299,8 @@ bool NodeUi::is_inside_container() const {
             case NodeType::HBoxContainer:
             case NodeType::VBoxContainer:
             case NodeType::ScrollContainer:
-            case NodeType::TabContainer: {
+            case NodeType::TabContainer:
+            case NodeType::TabBar: {
                 return true;
             }
             default:

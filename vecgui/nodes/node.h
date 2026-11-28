@@ -25,6 +25,7 @@ enum class NodeType {
     VBoxContainer,
     ScrollContainer,
     TabContainer,
+    TabBar,
     CollapseContainer,
     SplitContainer,
 

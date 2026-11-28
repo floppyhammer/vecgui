@@ -1,35 +1,33 @@
 #include "tab_container.h"
 
 #include "../../../resources/default_resource.h"
-#include "scroll_container.h"
 
 namespace vecgui {
 
 TabContainer::TabContainer() {
     type = NodeType::TabContainer;
 
-    button_scroll_container = std::make_shared<ScrollContainer>();
-    button_scroll_container->enable_vscroll(false);
-    add_embedded_child(button_scroll_container);
+    tab_bar = std::make_shared<TabBar>();
+    add_embedded_child(tab_bar);
 
-    button_container = std::make_shared<HBoxContainer>();
-    button_scroll_container->add_child(button_container);
+    tab_bar->connect_signal("tab_changed", [this](uint32_t index) {
+        queue_relayout();
+    });
+}
 
-    tab_button_group = std::make_shared<ToggleButtonGroup>();
+std::shared_ptr<TabBar> TabContainer::get_tab_bar() const {
+    return tab_bar;
 }
 
 void TabContainer::adjust_layout() {
-    // Ensure self satisfies minimum size constraints.
     size = get_effective_minimum_size().max(size);
 
-    auto tab_button_height = button_container->get_effective_minimum_size().y;
+    auto tab_bar_height = tab_bar->get_effective_minimum_size().y;
 
-    // Key fix: explicitly assign position and size to the embedded tab bar container.
-    button_scroll_container->set_position({0, 0});
-    button_scroll_container->set_size({size.x, tab_button_height});
+    tab_bar->set_position({0, 0});
+    tab_bar->set_size({size.x, tab_bar_height});
 
-    float button_container_width = std::max(button_container->get_effective_minimum_size().x, size.x);
-    button_container->set_size({button_container_width, tab_button_height});
+    auto current_tab = get_current_tab();
 
     for (int i = 0; i < (int)children.size(); i++) {
         if (!children[i]->is_ui_node()) {
@@ -43,22 +41,21 @@ void TabContainer::adjust_layout() {
         }
 
         auto ui_child = dynamic_cast<NodeUi *>(children[i].get());
-        ui_child->set_position({0, tab_button_height});
-        ui_child->set_size({size.x, size.y - tab_button_height});
+        ui_child->set_position({0, tab_bar_height});
+        ui_child->set_size({size.x, size.y - tab_bar_height});
     }
 }
 
 void TabContainer::update(double dt) {
     Container::update(dt);
 
-    if (tabs_dirty) {
-        reload_tab_buttons();
-        tabs_dirty = false;
+    if (sync_dirty || children.size() != tab_bar->get_tab_count()) {
+        sync_tabs_from_children();
+        sync_dirty = false;
     }
 
-    if (current_tab_changed && current_tab.has_value() && *current_tab < tab_buttons.size()) {
-        tab_buttons[*current_tab]->set_toggled(true);
-        current_tab_changed = false;
+    if (theme_override_tab_bg.has_value()) {
+        tab_bar->theme_override_tab_bg = theme_override_tab_bg;
     }
 }
 
@@ -67,7 +64,6 @@ void TabContainer::calc_minimum_size() {
 
     // Find the largest child size.
     for (auto &child : children) {
-        // We should take account of invisible UI nodes.
         if (!child->is_ui_node()) {
             continue;
         }
@@ -78,19 +74,19 @@ void TabContainer::calc_minimum_size() {
         min_size = min_size.max(child_min_size);
     }
 
-    auto tab_button_height = button_container->get_effective_minimum_size().y;
-    min_size.y += tab_button_height;
+    auto tab_bar_height = tab_bar->get_effective_minimum_size().y;
+    min_size.y += tab_bar_height;
 
     calculated_minimum_size = min_size;
 }
 
 std::optional<uint32_t> TabContainer::get_current_tab() const {
-    return current_tab;
+    return tab_bar->get_current_tab();
 }
 
 void TabContainer::set_current_tab(uint32_t index) {
-    current_tab = index;
-    current_tab_changed = true;
+    tab_bar->set_current_tab(index);
+    queue_relayout();
 }
 
 void TabContainer::draw() {
@@ -102,121 +98,60 @@ void TabContainer::draw() {
     }
 
     auto vs = context->vector_server;
-
     auto global_pos = get_global_position();
-
-    auto tab_button_height = button_container->get_effective_minimum_size().y;
-
+    auto tab_bar_height = tab_bar->get_effective_minimum_size().y;
     auto default_theme = context->default_resource->get_default_theme();
-
-    auto theme_tab_bg = theme_override_tab_bg.value_or(default_theme->tab_container.styles["tab_background"]);
 
     auto theme_bg = theme_override_bg.value_or(default_theme->tab_container.styles["background"]);
 
-    vs->draw_style_box(theme_bg, global_pos + Vec2F{0, tab_button_height}, size - Vec2F{0, tab_button_height});
-    vs->draw_style_box(theme_tab_bg, global_pos, {size.x, tab_button_height});
-
-    for (const auto &btn : tab_buttons) {
-        btn->theme_override_normal = default_theme->tab_container.styles["tab_button_normal"];
-        btn->theme_override_hovered = btn->theme_override_normal;
-        btn->theme_override_pressed = default_theme->tab_container.styles["tab_button_pressed"];
-    }
+    vs->draw_style_box(theme_bg, global_pos + Vec2F{0, tab_bar_height}, size - Vec2F{0, tab_bar_height});
 }
 
 void TabContainer::add_child(const std::shared_ptr<Node> &new_child) {
-    Node::add_child(new_child);
-    tabs_dirty = true;
+    Container::add_child(new_child);
+    sync_dirty = true;
 }
 
 void TabContainer::add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t index) {
-    Node::add_child_at_index(new_child, index);
-    tabs_dirty = true;
+    Container::add_child_at_index(new_child, index);
+    sync_dirty = true;
 }
 
-void TabContainer::reload_tab_buttons() {
-    button_container->remove_all_children();
-    tab_buttons.clear();
-    tab_button_group->clear_buttons();
+void TabContainer::sync_tabs_from_children() {
+    auto old_tab = get_current_tab();
+    tab_bar->clear_tabs();
 
-    for (int idx = 0; idx < children.size(); idx++) {
-        auto button = std::make_shared<Button>();
-        button->set_pressed_style_to_toggled(true);
-        if (tab_button_min_width.has_value()) {
-            button->set_custom_minimum_size({tab_button_min_width.value(), 0});
-        }
-
-        if (children[idx]->name.empty()) {
-            button->set_text("TAB");
-        } else {
-            button->set_text(children[idx]->name);
-        }
-
-        button_container->add_child(button);
-        tab_buttons.push_back(button);
-        tab_button_group->add_button(button);
-
-        auto callback = [this, idx](const bool toggled) {
-            if (toggled) {
-                set_current_tab(idx);
-            }
-        };
-        button->connect_signal("toggled", callback);
-        button->set_toggle_mode(true);
+    for (const auto &child : children) {
+        if (!child->is_ui_node()) continue;
+        std::string title = child->name.empty() ? "TAB" : child->name;
+        tab_bar->add_tab(title);
     }
 
-    if (!current_tab.has_value() && !children.empty()) {
-        set_current_tab(0);
+    if (old_tab.has_value() && old_tab.value() < tab_bar->get_tab_count()) {
+        tab_bar->set_current_tab(old_tab.value());
+    } else if (tab_bar->get_tab_count() > 0) {
+        tab_bar->set_current_tab(0);
     }
-
-    button_container->flush_pending_children();
 }
 
 void TabContainer::set_tab_disabled(bool disabled) {
-    for (auto &btn : tab_buttons) {
-        btn->set_disabled(disabled);
-    }
+    tab_bar->set_all_tabs_disabled(disabled);
 }
 
 void TabContainer::set_tab_height(float height) {
-    button_container->set_custom_minimum_size({0, height});
+    tab_bar->set_tab_height(height);
 }
 
 void TabContainer::set_tab_width(float width) {
-    if (width <= 0) {
-        return;
-    }
-
-    tab_button_min_width = width;
-
-    for (auto child : button_container->get_children()) {
-        if (this->is_ui_node()) {
-            dynamic_cast<NodeUi *>(this)->set_custom_minimum_size({width, 0});
-        }
-    }
+    tab_bar->set_tab_width(width);
 }
 
 void TabContainer::set_tab_alignment(TabAlignment alignment) {
-    if (tab_alignment == alignment) {
-        return;
-    }
-
-    tab_alignment = alignment;
-    switch (tab_alignment) {
-        case TabAlignment::Left:
-            button_container->set_alignment(BoxContainerAlignment::Begin);
-            break;
-        case TabAlignment::Center:
-            button_container->set_alignment(BoxContainerAlignment::Center);
-            break;
-        case TabAlignment::Right:
-            button_container->set_alignment(BoxContainerAlignment::End);
-            break;
-    }
-    queue_relayout();
+    tab_bar->set_tab_alignment(alignment);
 }
 
 TabAlignment TabContainer::get_tab_alignment() const {
-    return tab_alignment;
+    return tab_bar->get_tab_alignment();
 }
 
 } // namespace vecgui
