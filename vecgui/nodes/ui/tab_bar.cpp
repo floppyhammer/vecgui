@@ -15,6 +15,7 @@ TabBar::TabBar() {
     add_embedded_child(button_scroll_container);
 
     button_container = std::make_shared<HBoxContainer>();
+    button_container->set_separation(0);
     button_scroll_container->add_child(button_container);
 
     tab_button_group = std::make_shared<ToggleButtonGroup>();
