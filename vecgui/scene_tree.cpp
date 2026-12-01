@@ -48,53 +48,16 @@ void collect_overlays_iterative(Node* target, std::vector<Node*>& overlays, std:
     }
 }
 
-void propagate_input(GuiContext* context,
-                     Node* node,
-                     InputEvent& event,
-                     std::vector<std::shared_ptr<Node>>& child_stack) {
-    if (!node->get_visibility()) {
-        return;
-    }
-
-    InputEvent clipped_event;
-    const ChildInputFilterResult clip_result = node->filter_child_input(context, event, clipped_event);
-
-    if (clip_result != ChildInputFilterResult::Block) {
-        // Snapshot children into a reusable stack buffer (embedded_children then children, iterated in reverse)
-        // to preserve lifetime and mutation safety if an input callback modifies children, without heap churn.
-        const size_t base_index = child_stack.size();
-        const auto& embedded = node->get_embedded_children_ref();
-        const auto& children = node->get_children_ref();
-        child_stack.insert(child_stack.end(), embedded.begin(), embedded.end());
-        child_stack.insert(child_stack.end(), children.begin(), children.end());
-        const size_t end_index = child_stack.size();
-
-        for (size_t i = end_index; i > base_index; --i) {
-            Node* child = child_stack[i - 1].get();
-#ifdef VECGUI_USE_WINDOW
-            if (child->is_render_target()) {
-                continue;
-            }
-#endif
-            if (!node->get_visibility()) {
-                continue;
-            }
-            if (child->is_top_level_overlay() && child != node) {
-                continue;
-            }
-
-            if (clip_result == ChildInputFilterResult::Replace) {
-                InputEvent replacement = clipped_event;
-                propagate_input(context, child, replacement, child_stack);
-            } else {
-                propagate_input(context, child, event, child_stack);
-            }
+bool is_visible_in_subtree(const Node* node, const Node* subtree_root) {
+    for (const Node* cur = node; cur != nullptr; cur = cur->get_parent()) {
+        if (!cur->get_visibility()) {
+            return false;
         }
-
-        child_stack.resize(base_index);
+        if (cur == subtree_root) {
+            return true;
+        }
     }
-
-    node->input(event);
+    return false;
 }
 
 } // namespace
@@ -213,6 +176,73 @@ void SceneTree::ensure_preorder_cache() const {
     topology_dirty_ = false;
 }
 
+void SceneTree::dispatch_input_flattened(Node* base, InputEvent& event) {
+    if (base == nullptr || base->tree_ != this || !base->get_visibility()) {
+        return;
+    }
+
+    input_dispatch_buffer_.clear();
+    input_work_stack_.clear();
+    clipped_events_buffer_.clear();
+
+    // 1. Iterative pre-order LTR pass: evaluate top-down `filter_child_input` clipping and flatten eligible nodes.
+    input_work_stack_.push_back({base, -1});
+
+    while (!input_work_stack_.empty()) {
+        const InputDispatchItem current = input_work_stack_.back();
+        input_work_stack_.pop_back();
+
+        Node* node = current.node;
+        input_dispatch_buffer_.push_back(current);
+
+        const InputEvent& active_event =
+            (current.event_index < 0) ? event : clipped_events_buffer_[static_cast<size_t>(current.event_index)];
+
+        InputEvent replacement_event;
+        const ChildInputFilterResult clip_result =
+            node->filter_child_input(context, active_event, replacement_event);
+
+        if (clip_result == ChildInputFilterResult::Block) {
+            continue;
+        }
+
+        int32_t child_event_index = current.event_index;
+        if (clip_result == ChildInputFilterResult::Replace) {
+            child_event_index = static_cast<int32_t>(clipped_events_buffer_.size());
+            clipped_events_buffer_.push_back(replacement_event);
+        }
+
+        // Push children in reverse order so embedded_children then normal children are popped left-to-right.
+        node->for_each_child_reversed([this, child_event_index](Node* child) {
+            if (!child->get_visibility()) {
+                return;
+            }
+#ifdef VECGUI_USE_WINDOW
+            if (child->is_render_target()) {
+                return;
+            }
+#endif
+            if (child->is_top_level_overlay()) {
+                return;
+            }
+            input_work_stack_.push_back({child, child_event_index});
+        });
+    }
+
+    // 2. Flat reverse pass (reverse of pre-order LTR == exact post-order RTL: front-most children before parents).
+    // Raw `Node*` lifetime is guaranteed by `in_process_` + `deferred_release_pool_`.
+    for (auto it = input_dispatch_buffer_.rbegin(); it != input_dispatch_buffer_.rend(); ++it) {
+        Node* node = it->node;
+        if (node->tree_ != this || !is_visible_in_subtree(node, base)) {
+            continue;
+        }
+
+        InputEvent& target_event =
+            (it->event_index < 0) ? event : clipped_events_buffer_[static_cast<size_t>(it->event_index)];
+        node->input(target_event);
+    }
+}
+
 void SceneTree::process(double dt) {
     if (root == nullptr) {
         return;
@@ -248,7 +278,7 @@ void SceneTree::process(double dt) {
         focus_manager->validate_focus();
     }
 
-    // 2. Input dispatch (reverse of preorder LTR == exact postorder RTL for priority nodes).
+    // 2. Input dispatch (flattened pre-order clipping + reverse post-order RTL dispatch).
     if (context != nullptr && context->input_server != nullptr) {
         auto& input_queue = context->input_server->input_queue;
         if (!input_queue.empty()) {
@@ -276,7 +306,7 @@ void SceneTree::process(double dt) {
                         continue;
                     }
 
-                    propagate_input(context, p_node, event, input_child_stack_);
+                    dispatch_input_flattened(p_node, event);
                 }
 
                 if (is_pointer_press && focus_manager != nullptr) {

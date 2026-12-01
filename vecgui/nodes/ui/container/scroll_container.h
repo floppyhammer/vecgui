@@ -29,6 +29,7 @@ public:
 
     int32_t get_vscroll() const;
 
+    /// Clip mouse input outside the scroll viewport so scrolled-out children cannot be hovered or clicked.
     bool ignore_mouse_input_outside_rect() const override {
         return true;
     }

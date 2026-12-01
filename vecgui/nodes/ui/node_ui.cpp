@@ -107,6 +107,7 @@ ChildInputFilterResult NodeUi::filter_child_input(const GuiContext *context,
     switch (event.type) {
         case InputEventType::MouseMotion: {
             if (!has_point(event.args.mouse_motion.position)) {
+                // Rewrite cursor position out-of-bounds so previously hovered children trigger cursor_exited().
                 out_replacement_event = event;
                 out_replacement_event.consumed = false;
                 out_replacement_event.args.mouse_motion.position = {-99999.0f, -99999.0f};
@@ -116,16 +117,19 @@ ChildInputFilterResult NodeUi::filter_child_input(const GuiContext *context,
         case InputEventType::MouseButton: {
             if (!has_point(event.args.mouse_button.position)) {
                 if (!event.args.mouse_button.pressed) {
-                    // Allow button-up to reach children with out-of-bounds coordinates so pressed states reset cleanly.
+                    // Forward button release with out-of-bounds coordinates so dragged/pressed children release cleanly
+                    // without firing click/trigger callbacks.
                     out_replacement_event = event;
                     out_replacement_event.consumed = false;
                     out_replacement_event.args.mouse_button.position = {-99999.0f, -99999.0f};
                     return ChildInputFilterResult::Replace;
                 }
+                // Block button press outside the clipping rect so scrolled-out children cannot be clicked.
                 return ChildInputFilterResult::Block;
             }
         } break;
         case InputEventType::MouseScroll: {
+            // Block wheel scrolling from reaching nested scrollable children when the cursor is outside this viewport.
             if (context && context->input_server && !has_point(context->input_server->cursor_position)) {
                 return ChildInputFilterResult::Block;
             }

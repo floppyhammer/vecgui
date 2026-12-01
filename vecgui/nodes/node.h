@@ -51,10 +51,11 @@ enum class NodeType {
     Max,
 };
 
+/// Controls how `SceneTree` propagates an input event to a node's children during pre-order clipping checks.
 enum class ChildInputFilterResult {
-    Pass = 0, // Propagate the original input event to children.
-    Replace,  // Propagate `out_replacement_event` to children (e.g., hover/press exit outside clip bounds).
-    Block,    // Do not propagate this event to children.
+    Pass = 0, // Propagate the original `event` to children unchanged.
+    Replace,  // Propagate `out_replacement_event` instead (e.g. synthetic out-of-bounds coordinates to clear child hover/pressed states).
+    Block,    // Stop propagating this event to children completely (e.g. clicks or scrolls outside a clipping viewport).
 };
 
 std::string get_node_type_name(NodeType type);
@@ -154,7 +155,17 @@ public:
         return false;
     }
 
-    /// Polymorphic hook allowing clipping containers to intercept or rewrite child input before propagation.
+    /**
+     * Pre-order input clipping hook invoked by `SceneTree` BEFORE propagating `event` to this node's children.
+     *
+     * Although `input()` itself is dispatched bottom-up (children before parent), viewport clipping must happen
+     * top-down so children scrolled outside a clipping container never receive or consume out-of-bounds pointer events.
+     *
+     * @param context               Active GUI service context.
+     * @param event                 Incoming input event being propagated.
+     * @param out_replacement_event Populated when returning `ChildInputFilterResult::Replace`.
+     * @return `Pass` to forward `event`, `Replace` to forward `out_replacement_event`, or `Block` to skip children.
+     */
     virtual ChildInputFilterResult filter_child_input(const GuiContext *context,
                                                       const InputEvent &event,
                                                       InputEvent &out_replacement_event) const {

@@ -67,11 +67,18 @@ public:
     void defer_release(std::shared_ptr<Node> node);
 
 private:
+    struct InputDispatchItem {
+        Node* node = nullptr;
+        int32_t event_index = -1; // -1 refers to the original event; >= 0 indexes into `clipped_events_buffer_`.
+    };
+
     void init_focus_manager();
 
     void flush_tree_pending_children();
 
     void ensure_preorder_cache() const;
+
+    void dispatch_input_flattened(Node* base, InputEvent& event);
 
     /// Primary render target (can be a window or a generic target)
     std::shared_ptr<RenderTarget> root;
@@ -92,10 +99,13 @@ private:
 
     /// Reusable scratch buffers to eliminate per-frame heap allocations.
     std::vector<Node*> priority_nodes_buffer_;
-    std::vector<std::shared_ptr<Node>> input_child_stack_;
     std::vector<std::shared_ptr<Node>> deferred_release_pool_;
     mutable std::vector<RenderTarget*> render_targets_buffer_;
     mutable std::vector<Node*> overlay_nodes_buffer_;
+    // Input buffers.
+    std::vector<InputDispatchItem> input_dispatch_buffer_;
+    std::vector<InputDispatchItem> input_work_stack_;
+    std::vector<InputEvent> clipped_events_buffer_;
 };
 
 } // namespace vecgui

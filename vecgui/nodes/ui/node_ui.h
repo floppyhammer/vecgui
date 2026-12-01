@@ -154,10 +154,22 @@ public:
     /// Transform-aware hit-testing against this node's local [0, size] bounds.
     virtual bool has_point(Vec2F global_point) const;
 
+    /**
+     * Whether mouse events outside this node's local `[0, size]` rect should be clipped from reaching its children.
+     *
+     * Override to return `true` in clipping containers (such as `ScrollContainer`) whose children may extend
+     * geometrically beyond the container's visible viewport. Used by `filter_child_input()`.
+     */
     virtual bool ignore_mouse_input_outside_rect() const {
         return false;
     }
 
+    /**
+     * Clips child mouse input when `ignore_mouse_input_outside_rect()` is enabled:
+     * - Blocks `MouseButton` press and `MouseScroll` events outside `has_point()` so clipped children cannot be triggered.
+     * - Rewrites out-of-bounds `MouseMotion` and `MouseButton` release coordinates to `{-99999, -99999}` (`Replace`)
+     *   so children inside the container cleanly exit hover and reset pressed states when the cursor leaves the viewport.
+     */
     ChildInputFilterResult filter_child_input(const GuiContext *context,
                                               const InputEvent &event,
                                               InputEvent &out_replacement_event) const override;
