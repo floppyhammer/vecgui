@@ -34,7 +34,8 @@ public:
 
     bool get_collapse() const;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
+    /// Signals.
+    Signal<bool> on_collapsed;
 
     std::optional<StyleBox> theme_override_title_bar_;
     std::optional<StyleBox> theme_override_bg_;
@@ -51,8 +52,6 @@ private:
     bool collapsed_ = false;
 
     std::shared_ptr<Button> collapse_button_;
-
-    std::vector<AnyCallable<void>> collapsed_callbacks;
 
     float title_bar_height_ = 32;
     float margin_ = 8;

@@ -18,7 +18,7 @@ MenuButton::MenuButton() {
 
     menu->set_visibility(false);
 
-    triggered_callbacks.emplace_back([this] {
+    on_triggered.connect([this] {
         if (menu->get_item_count() == 0) {
             return;
         }
@@ -29,7 +29,7 @@ MenuButton::MenuButton() {
     });
 
     auto callback = [this](uint32_t item_index) { when_item_selected(item_index); };
-    menu->connect_signal("item_selected", callback);
+    menu->on_item_selected.connect(callback);
 }
 
 std::weak_ptr<PopupMenu> MenuButton::get_popup_menu() const {
@@ -40,14 +40,6 @@ void MenuButton::calc_minimum_size() {
     Button::calc_minimum_size();
 
     calculated_minimum_size.x = std::max(menu->get_effective_minimum_size().x, calculated_minimum_size.x);
-}
-
-void MenuButton::connect_signal(const std::string& signal, const AnyCallable<void>& callback) {
-    Button::connect_signal(signal, callback);
-
-    if (signal == "item_selected") {
-        selected_callbacks.push_back(callback);
-    }
 }
 
 void MenuButton::select_item(uint32_t item_index) {
@@ -75,14 +67,7 @@ std::optional<uint32_t> MenuButton::get_selected_item_index() const {
 void MenuButton::when_item_selected(uint32_t item_index) {
     set_text(menu->get_item_text(item_index));
     selected_item_index = item_index;
-
-    for (auto& callback : selected_callbacks) {
-        try {
-            callback.operator()<uint32_t>(std::move(item_index));
-        } catch (std::bad_any_cast&) {
-            Logger::error("Mismatched signal argument types!");
-        }
-    }
+    on_item_selected.emit(item_index);
 }
 
 } // namespace vecgui

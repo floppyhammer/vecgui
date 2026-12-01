@@ -3,8 +3,8 @@
 #include <memory>
 #include <vector>
 
-#include "../common/any_callable.h"
 #include "../common/context.h"
+#include "../common/signal.h"
 #include "../servers/input_server.h"
 
 namespace vecgui {
@@ -127,7 +127,8 @@ public:
      */
     void when_subtree_changed();
 
-    virtual void connect_signal(const std::string &signal, const AnyCallable<void> &callback);
+    /// Signal emitted when subtree structure changes.
+    Signal<> on_subtree_changed;
 
     SceneTree *get_tree() const;
 
@@ -174,9 +175,6 @@ protected:
     Node *parent{};
 
     SceneTree *tree_{};
-
-    // Called when subtree structure changes.
-    std::vector<AnyCallable<void>> subtree_changed_callbacks;
 };
 
 /// Perform a depth-first-search preorder traversal from left-to-right.

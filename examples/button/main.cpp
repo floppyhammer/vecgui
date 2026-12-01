@@ -22,7 +22,7 @@ class MyNode : public Node {
             vbox_container->add_child(button);
 
             auto callback = []() { Logger::info("Button triggered"); };
-            button->connect_signal("triggered", callback);
+            button->on_triggered.connect(callback);
         }
 
         {
@@ -38,7 +38,7 @@ class MyNode : public Node {
             vbox_container->add_child(check_button);
 
             auto callback = [](bool toggled) { Logger::info("Button toggled"); };
-            check_button->connect_signal("toggled", callback);
+            check_button->on_toggled.connect(callback);
         }
 
         {

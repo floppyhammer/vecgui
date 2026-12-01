@@ -45,7 +45,7 @@ void CollapseContainer::on_ready() {
     collapse_button_->set_text(title_);
     collapse_button_->set_flat(true);
     collapse_button_->set_toggle_mode(true);
-    collapse_button_->connect_signal("toggled", [this](bool p_pressed) { set_collapse(!p_pressed); });
+    collapse_button_->on_toggled.connect([this](bool p_pressed) { set_collapse(!p_pressed); });
     collapse_button_->set_toggled_no_signal(!collapsed_);
 
     add_embedded_child(collapse_button_);
@@ -109,21 +109,7 @@ bool CollapseContainer::get_collapse() const {
 }
 
 void CollapseContainer::when_collapsed(bool collapsed) {
-    for (auto &callback : collapsed_callbacks) {
-        try {
-            callback.operator()<bool>(std::move(collapsed));
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!", "vecgui");
-        }
-    }
-}
-
-void CollapseContainer::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    Container::connect_signal(signal, callback);
-
-    if (signal == "collapsed") {
-        collapsed_callbacks.push_back(callback);
-    }
+    on_collapsed.emit(collapsed);
 }
 
 void CollapseContainer::calc_minimum_size() {

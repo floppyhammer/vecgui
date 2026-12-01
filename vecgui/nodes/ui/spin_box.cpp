@@ -142,25 +142,11 @@ void SpinBox::set_size(Vec2F p_size) {
 }
 
 void SpinBox::when_focused() {
-    for (auto &callback : focused_callbacks) {
-        callback();
-    }
+    on_focused.emit();
 }
 
 void SpinBox::when_value_changed() {
-    for (auto &callback : value_changed_callbacks) {
-        callback();
-    }
-}
-
-void SpinBox::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    if (signal == "focused") {
-        focused_callbacks.push_back(callback);
-    }
-
-    if (signal == "value_changed") {
-        value_changed_callbacks.push_back(callback);
-    }
+    on_value_changed.emit(value);
 }
 
 void SpinBox::set_value(float new_value) {

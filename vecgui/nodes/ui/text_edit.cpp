@@ -42,13 +42,13 @@ TextEdit::TextEdit() {
 
     set_text("Enter text");
 
-    callbacks_cursor_entered.emplace_back([this] {
+    on_cursor_entered.connect([this] {
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::IBeam);
         }
     });
 
-    callbacks_cursor_exited.emplace_back([this] {
+    on_cursor_exited.connect([this] {
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::Arrow);
         }

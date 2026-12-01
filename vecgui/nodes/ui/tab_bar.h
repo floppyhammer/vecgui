@@ -60,7 +60,8 @@ public:
     void set_indicator_on_top(bool on_top);
     bool is_indicator_on_top() const;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
+    /// Signals.
+    Signal<uint32_t> on_tab_changed;
 
     std::optional<StyleBox> theme_override_tab_bg;
     std::optional<ColorU> theme_override_indicator_color;
@@ -86,8 +87,6 @@ protected:
 
     std::shared_ptr<ToggleButtonGroup> tab_button_group;
     std::vector<std::shared_ptr<Button>> tab_buttons;
-
-    std::vector<AnyCallable<void>> tab_changed_callbacks;
 
     float indicator_x = 0.0f;
     float indicator_w = 0.0f;

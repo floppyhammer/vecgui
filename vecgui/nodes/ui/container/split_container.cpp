@@ -77,22 +77,8 @@ void SplitContainer::adjust_layout() {
     }
 }
 
-void SplitContainer::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    Container::connect_signal(signal, callback);
-
-    if (signal == "grabber_moved") {
-        grabber_moved_callbacks.push_back(callback);
-    }
-}
-
 void SplitContainer::when_grabber_moved() {
-    for (auto &callback : grabber_moved_callbacks) {
-        try {
-            callback();
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!", "vecgui");
-        }
-    }
+    on_grabber_moved.emit(split_to_right_length);
 }
 
 void SplitContainer::calc_minimum_size() {

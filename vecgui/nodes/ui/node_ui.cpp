@@ -269,14 +269,7 @@ void NodeUi::grab_focus() {
 }
 
 void NodeUi::release_focus() {
-    for (auto &callback : callbacks_focus_released) {
-        try {
-            callback();
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!");
-        }
-    }
-
+    on_focus_released.emit();
     focused = false;
 }
 
@@ -416,15 +409,11 @@ void NodeUi::apply_anchor() {
 }
 
 void NodeUi::cursor_entered() {
-    for (auto &callback : callbacks_cursor_entered) {
-        callback();
-    }
+    on_cursor_entered.emit();
 }
 
 void NodeUi::cursor_exited() {
-    for (auto &callback : callbacks_cursor_exited) {
-        callback();
-    }
+    on_cursor_exited.emit();
 }
 
 void NodeUi::set_anchor_flag(AnchorFlag anchor_flag) {
@@ -442,19 +431,12 @@ AnchorFlag NodeUi::get_anchor_flag() const {
 
 void NodeUi::when_parent_size_changed(Vec2F new_size) {
     queue_relayout();
+    on_parent_size_changed.emit(new_size);
     for (auto &child : get_all_children()) {
         if (child->is_ui_node()) {
             auto cast_child = dynamic_cast<NodeUi *>(child.get());
             cast_child->when_parent_size_changed(size);
         }
-    }
-}
-
-void NodeUi::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    Node::connect_signal(signal, callback);
-
-    if (signal == "focus_released") {
-        callbacks_focus_released.push_back(callback);
     }
 }
 

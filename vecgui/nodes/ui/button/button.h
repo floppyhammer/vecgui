@@ -27,8 +27,6 @@ public:
 
     void calc_minimum_size() override;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
-
     void set_text(const std::string &text);
 
     std::string get_text() const;
@@ -75,6 +73,13 @@ public:
 
     ToggleButtonGroup *group = nullptr;
 
+    /// Signals.
+    Signal<> on_hovered;   // Cursor entered
+    Signal<> on_pressed;   // Button is down
+    Signal<> on_released;  // Button is up
+    Signal<> on_triggered; // Button pressed then released
+    Signal<bool> on_toggled;   // For toggle mode only
+
     // Style overrides.
     std::optional<StyleBox> theme_override_normal;
     std::optional<StyleBox> theme_override_hovered;
@@ -104,13 +109,6 @@ protected:
 
     std::shared_ptr<Image> icon_normal_;
     std::shared_ptr<Image> icon_pressed_;
-
-    // Callbacks.
-    std::vector<AnyCallable<void>> hovered_callbacks;   // Cursor entered
-    std::vector<AnyCallable<void>> pressed_callbacks;   // Button is down
-    std::vector<AnyCallable<void>> released_callbacks;  // Button is up
-    std::vector<AnyCallable<void>> triggered_callbacks; // Button pressed then released
-    std::vector<AnyCallable<void>> toggled_callbacks;   // For toggle mode only
 
     void notify_pressed();
 

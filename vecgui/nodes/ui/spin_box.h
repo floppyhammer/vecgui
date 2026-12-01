@@ -36,11 +36,13 @@ public:
 
     void calc_minimum_size() override;
 
-    void connect_signal(const std::string& signal, const AnyCallable<void>& callback) override;
-
     void set_value(float new_value);
 
     float get_value() const;
+
+    /// Signals.
+    Signal<> on_focused;
+    Signal<float> on_value_changed;
 
 protected:
     float value = 0;
@@ -63,9 +65,6 @@ protected:
     std::shared_ptr<VBoxContainer> container_v;
     std::shared_ptr<Button> increase_button, decrease_button;
     std::shared_ptr<Label> label;
-
-    std::vector<AnyCallable<void>> focused_callbacks;
-    std::vector<AnyCallable<void>> value_changed_callbacks;
 
     std::optional<StyleBox> theme_normal, theme_focused;
 

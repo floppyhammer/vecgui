@@ -175,7 +175,7 @@ void PopupMenu::create_item(const std::string &text) {
         set_visibility(false);
         when_item_selected(item_index);
     };
-    new_item->connect_signal("triggered", callback);
+    new_item->on_triggered.connect(callback);
 
     items_.push_back(new_item);
     meta_.emplace_back();
@@ -206,35 +206,12 @@ std::string PopupMenu::get_item_mata(uint32_t item_index) const {
     return meta_[item_index];
 }
 
-void PopupMenu::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    NodeUi::connect_signal(signal, callback);
-
-    if (signal == "item_selected") {
-        item_selected_callbacks.push_back(callback);
-    }
-    if (signal == "popup_hide") {
-        popup_hide_callbacks.push_back(callback);
-    }
-}
-
 void PopupMenu::when_item_selected(uint32_t item_index) {
-    for (auto &callback : item_selected_callbacks) {
-        try {
-            callback.operator()<uint32_t>(std::move(item_index));
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!", "vecgui");
-        }
-    }
+    on_item_selected.emit(item_index);
 }
 
 void PopupMenu::when_popup_hide() {
-    for (auto &callback : popup_hide_callbacks) {
-        try {
-            callback();
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!", "vecgui");
-        }
-    }
+    on_popup_hide.emit();
 }
 
 } // namespace vecgui

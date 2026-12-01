@@ -27,8 +27,6 @@ public:
 
     void set_position(Vec2F _position) override;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
-
     void notify_value_changed(float new_value);
 
     void set_range(float start, float end);
@@ -38,6 +36,9 @@ public:
     void set_value(float new_value);
 
     void set_integer_mode(bool enabled);
+
+    /// Signals.
+    Signal<float> on_value_changed;
 
 protected:
     bool pressed = false;
@@ -55,8 +56,6 @@ protected:
     bool integer_mode_ = false;
 
     float grabber_margin_ = 4.f;
-
-    std::vector<AnyCallable<void>> value_changed_callbacks;
 
     void change_ratio(float new_ratio);
 };

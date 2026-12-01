@@ -10,7 +10,7 @@ TabContainer::TabContainer() {
     tab_bar = std::make_shared<TabBar>();
     add_embedded_child(tab_bar);
 
-    tab_bar->connect_signal("tab_changed", [this](uint32_t index) {
+    tab_bar->on_tab_changed.connect([this](uint32_t index) {
         queue_relayout();
     });
 }

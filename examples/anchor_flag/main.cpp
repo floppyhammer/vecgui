@@ -61,7 +61,7 @@ public:
             menu->create_item(name);
         }
 
-        menu->connect_signal("item_selected", [this, flag_names](uint32_t index) {
+        menu->on_item_selected.connect([this, flag_names](uint32_t index) {
             AnchorFlag selected = (AnchorFlag)index;
             target_node->set_anchor_flag(selected);
             std::cout << "Switched to anchor: " << flag_names[index] << std::endl;

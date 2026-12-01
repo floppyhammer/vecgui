@@ -338,19 +338,11 @@ void Node::when_parent_size_changed(Vec2F new_size) {
 }
 
 void Node::when_subtree_changed() {
-    for (auto &callback : subtree_changed_callbacks) {
-        callback();
-    }
+    on_subtree_changed.emit();
 
     // Branch->root signal propagation.
     if (parent) {
         parent->when_subtree_changed();
-    }
-}
-
-void Node::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    if (signal == "subtree_changed") {
-        subtree_changed_callbacks.push_back(callback);
     }
 }
 

@@ -133,7 +133,7 @@ TreeItem::TreeItem(GuiContext *context) {
             tree->queue_relayout();
         }
     };
-    collapse_button->connect_signal("triggered", callback);
+    collapse_button->on_triggered.connect(callback);
 
     container = std::make_shared<HBoxContainer>();
     container->set_separation(0);

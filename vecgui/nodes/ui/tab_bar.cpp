@@ -221,23 +221,7 @@ void TabBar::emit_tab_changed() {
     if (!current_tab.has_value()) {
         return;
     }
-    uint32_t idx = current_tab.value();
-    for (auto &cb : tab_changed_callbacks) {
-        try {
-            uint32_t val = idx;
-            cb.operator()<uint32_t>(std::move(val));
-        } catch (const std::bad_any_cast &) {
-            try {
-                int val = static_cast<int>(idx);
-                cb.operator()<int>(std::move(val));
-            } catch (const std::bad_any_cast &) {
-                try {
-                    cb.operator()();
-                } catch (const std::bad_any_cast &) {
-                }
-            }
-        }
-    }
+    on_tab_changed.emit(current_tab.value());
 }
 
 void TabBar::set_tab_disabled(uint32_t index, bool disabled) {
@@ -346,7 +330,7 @@ void TabBar::reload_tab_buttons() {
                 set_current_tab(static_cast<uint32_t>(idx));
             }
         };
-        button->connect_signal("toggled", callback);
+        button->on_toggled.connect(callback);
         button->set_toggle_mode(true);
     }
 
@@ -357,13 +341,6 @@ void TabBar::reload_tab_buttons() {
     }
 
     button_container->flush_pending_children();
-}
-
-void TabBar::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    NodeUi::connect_signal(signal, callback);
-    if (signal == "tab_changed") {
-        tab_changed_callbacks.push_back(callback);
-    }
 }
 
 } // namespace vecgui

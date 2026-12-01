@@ -51,8 +51,6 @@ public:
 
     std::string get_item_mata(uint32_t item_index) const;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
-
     void calc_minimum_size() override;
 
     void set_popup_position(Vec2F new_position, float new_button_height);
@@ -60,6 +58,10 @@ public:
     void adjust_layout() override;
 
     std::optional<StyleBox> theme_override_bg;
+
+    /// Signals.
+    Signal<uint32_t> on_item_selected;
+    Signal<> on_popup_hide;
 
 private:
     void when_item_selected(uint32_t item_index);
@@ -78,10 +80,6 @@ private:
     std::vector<std::string> meta_;
 
     float item_height_ = 48;
-
-    std::vector<AnyCallable<void>> item_selected_callbacks;
-
-    std::vector<AnyCallable<void>> popup_hide_callbacks;
 };
 
 } // namespace vecgui

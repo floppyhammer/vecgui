@@ -29,7 +29,7 @@ void Slider::ready() {
 
     on_ready();
 
-    callbacks_cursor_entered.emplace_back([this] {
+    on_cursor_entered.connect([this] {
         hovered = true;
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::Hand);
@@ -40,7 +40,7 @@ void Slider::ready() {
         // }
     });
 
-    callbacks_cursor_exited.emplace_back([this] {
+    on_cursor_exited.connect([this] {
         hovered = false;
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::Arrow);
@@ -162,22 +162,8 @@ void Slider::set_position(Vec2F new_position) {
     position = new_position;
 }
 
-void Slider::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    NodeUi::connect_signal(signal, callback);
-
-    if (signal == "value_changed") {
-        value_changed_callbacks.push_back(callback);
-    }
-}
-
 void Slider::notify_value_changed(float new_value) {
-    for (auto &callback : value_changed_callbacks) {
-        try {
-            callback.operator()<float>(std::move(new_value));
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types in Slider::notify_value_changed!", "vecgui");
-        }
-    }
+    on_value_changed.emit(new_value);
 }
 
 void Slider::set_range(float start, float end) {

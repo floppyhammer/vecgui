@@ -38,14 +38,15 @@ Button::Button() {
 
     add_embedded_child(margin_container);
 
-    callbacks_cursor_entered.emplace_back([this] {
+    on_cursor_entered.connect([this] {
         hovered = true;
+        on_hovered.emit();
         if (auto context = get_context()) {
             // context->input_server->set_cursor(get_window_index(), CursorShape::Hand);
         }
     });
 
-    callbacks_cursor_exited.emplace_back([this] {
+    on_cursor_exited.connect([this] {
         hovered = false;
         if (auto context = get_context()) {
             // context->input_server->set_cursor(get_window_index(), CursorShape::Arrow);
@@ -202,21 +203,15 @@ void Button::set_position(Vec2F new_position) {
 }
 
 void Button::notify_pressed() {
-    for (auto &callback : pressed_callbacks) {
-        callback();
-    }
+    on_pressed.emit();
 }
 
 void Button::notify_released() {
-    for (auto &callback : released_callbacks) {
-        callback();
-    }
+    on_released.emit();
 }
 
 void Button::notify_triggered() {
-    for (auto &callback : triggered_callbacks) {
-        callback();
-    }
+    on_triggered.emit();
 }
 
 void Button::notify_toggled(bool toggled) {
@@ -224,33 +219,7 @@ void Button::notify_toggled(bool toggled) {
         return;
     }
 
-    for (auto &callback : toggled_callbacks) {
-        try {
-            callback.operator()<bool>(std::move(toggled));
-        } catch (std::bad_any_cast &) {
-            Logger::error("Mismatched signal argument types!", "vecgui");
-        }
-    }
-}
-
-void Button::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    NodeUi::connect_signal(signal, callback);
-
-    if (signal == "hovered") {
-        hovered_callbacks.push_back(callback);
-    }
-    if (signal == "pressed") {
-        pressed_callbacks.push_back(callback);
-    }
-    if (signal == "released") {
-        released_callbacks.push_back(callback);
-    }
-    if (signal == "triggered") {
-        triggered_callbacks.push_back(callback);
-    }
-    if (signal == "toggled") {
-        toggled_callbacks.push_back(callback);
-    }
+    on_toggled.emit(toggled);
 }
 
 void Button::set_text(const std::string &text) {

@@ -45,8 +45,6 @@ public:
 
     void value_changed();
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
-
     void set_label_visibility(bool new_visibility);
 
     void set_label_font_size(float new_font_size);
@@ -56,6 +54,9 @@ public:
     void set_lerp_duration(float new_lerp_duration);
 
     void set_fill_mode(FillMode new_fill_mode);
+
+    /// Signals.
+    Signal<float> on_value_changed;
 
 protected:
     float value = 50;
@@ -75,8 +76,6 @@ protected:
     std::optional<StyleBox> theme_progress, theme_bg, theme_fg;
 
     std::shared_ptr<Label> label;
-
-    std::vector<AnyCallable<void>> on_value_changed;
 };
 
 } // namespace vecgui

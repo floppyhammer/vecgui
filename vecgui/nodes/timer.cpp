@@ -28,14 +28,6 @@ void Timer::update(double dt) {
     }
 }
 
-void Timer::connect_signal(const std::string& signal, const AnyCallable<void>& callback) {
-    Node::connect_signal(signal, callback);
-
-    if (signal == "timeout") {
-        timeout_callbacks.emplace_back(callback);
-    }
-}
-
 float Timer::get_remaining_time() const {
     return remaining_time_;
 }
@@ -50,9 +42,7 @@ void Timer::stop() {
 }
 
 void Timer::emit_timeout() {
-    for (auto& c : timeout_callbacks) {
-        c();
-    }
+    on_timeout.emit();
 }
 
 } // namespace vecgui

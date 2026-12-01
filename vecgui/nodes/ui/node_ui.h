@@ -194,7 +194,11 @@ public:
 
     void when_cursor_exited();
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
+    /// Signals.
+    Signal<> on_cursor_entered;
+    Signal<> on_cursor_exited;
+    Signal<> on_focus_released;
+    Signal<Vec2F> on_parent_size_changed;
 
     std::optional<StyleBox> debug_box;
 
@@ -245,11 +249,6 @@ protected:
     float alpha = 1.0;
 
     MouseFilter mouse_filter = MouseFilter::Stop;
-
-    std::vector<AnyCallable<void>> callbacks_cursor_entered;
-    std::vector<AnyCallable<void>> callbacks_cursor_exited;
-    std::vector<AnyCallable<void>> callbacks_focus_released;
-    std::vector<AnyCallable<void>> callbacks_parent_size_changed;
 };
 
 } // namespace vecgui

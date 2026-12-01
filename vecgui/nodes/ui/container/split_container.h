@@ -23,16 +23,15 @@ public:
 
     void input(InputEvent &event) override;
 
-    void connect_signal(const std::string &signal, const AnyCallable<void> &callback) override;
-
     void set_separation(float new_separation);
 
     void set_split_ratio(float new_ratio);
 
+    /// Signals.
+    Signal<float> on_grabber_moved;
+
 private:
     void when_grabber_moved();
-
-    std::vector<AnyCallable<void>> grabber_moved_callbacks;
 
     Vec2F size_before_collapse_;
 

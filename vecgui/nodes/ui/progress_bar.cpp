@@ -142,15 +142,7 @@ void ProgressBar::set_step(float new_step) {
 }
 
 void ProgressBar::value_changed() {
-    for (auto &callback : on_value_changed) {
-        callback();
-    }
-}
-
-void ProgressBar::connect_signal(const std::string &signal, const AnyCallable<void> &callback) {
-    if (signal == "on_value_changed") {
-        on_value_changed.push_back(callback);
-    }
+    on_value_changed.emit(value);
 }
 
 void ProgressBar::set_label_visibility(bool new_visibility) {
