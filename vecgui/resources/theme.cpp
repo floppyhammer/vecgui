@@ -39,6 +39,7 @@ std::shared_ptr<Theme> Theme::default_dark() {
         {
             auto style_box = style_box_normal;
             style_box.border_color = theme->accent_color;
+            style_box.bg_color = ColorU::transparent_black();
             theme->button.styles["focused"] = style_box;
         }
 
@@ -220,6 +221,7 @@ std::shared_ptr<Theme> Theme::default_light() {
     {
         auto style_box = style_box_normal;
         style_box.border_color = theme->accent_color;
+        style_box.bg_color = ColorU::transparent_black();
         theme->button.styles["focused"] = style_box;
     }
 

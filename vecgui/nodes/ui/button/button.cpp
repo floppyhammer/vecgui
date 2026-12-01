@@ -200,10 +200,11 @@ void Button::draw() {
     auto theme_hovered = theme_override_hovered.value_or(default_theme->button.styles["hovered"]);
     auto theme_pressed = theme_override_pressed.value_or(default_theme->button.styles["pressed"]);
     StyleBox default_focused = theme_normal;
-    if (default_theme->button.styles.count("focused") > 0) {
+    if (default_theme->button.styles.contains("focused")) {
         default_focused = default_theme->button.styles["focused"];
     } else {
         default_focused.border_color = default_theme->accent_color;
+        default_focused.bg_color = ColorU::transparent_black();
     }
     auto theme_focused = theme_override_focused.value_or(default_focused);
     auto theme_disabled = theme_override_disabled.value_or(default_theme->button.styles["disabled"]);
@@ -237,21 +238,9 @@ void Button::draw() {
         if (hovered) {
             active_style_box = theme_hovered;
         }
-        if (has_focus()) {
-            if (hovered && !theme_override_focused.has_value()) {
-                active_style_box.border_color = theme_focused.border_color;
-                active_style_box.border_width = std::max(active_style_box.border_width, theme_focused.border_width);
-            } else {
-                active_style_box = theme_focused;
-            }
-        }
-        if (pressed) {
+        if (pressed || (use_pressed_style_box_for_toggled && toggled)) {
             active_style_box = theme_pressed;
         }
-        if (use_pressed_style_box_for_toggled && toggled) {
-            active_style_box = theme_pressed;
-        }
-
         if (effectively_disabled) {
             active_style_box = theme_disabled;
         }
@@ -261,6 +250,11 @@ void Button::draw() {
         active_style_box.border_color = ColorU(active_style_box.border_color.to_f32() * modulate.to_f32());
 
         vector_server->draw_style_box(active_style_box, get_global_transform(), size);
+    }
+
+    // Draw the focus box on top.
+    if (has_focus()) {
+        vector_server->draw_style_box(theme_focused, get_global_transform(), size);
     }
 
     NodeUi::draw();
