@@ -56,6 +56,13 @@ void Tree::input(InputEvent &event) {
     NodeUi::input(event);
 }
 
+void Tree::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    if (root) {
+        root->cancel_input_state();
+    }
+}
+
 std::shared_ptr<TreeItem> Tree::create_item(const std::shared_ptr<TreeItem> &parent, const std::string &text) {
     auto context = get_context();
 
@@ -388,6 +395,20 @@ void TreeItem::set_tree(Tree *p_tree) {
 
     for (auto &child : children) {
         child->set_tree(p_tree);
+    }
+}
+
+void TreeItem::cancel_input_state() {
+    if (collapse_button) {
+        collapse_button->cancel_input_state();
+        if (collapse_button->has_focus()) {
+            collapse_button->release_focus();
+        }
+    }
+    for (auto &child : children) {
+        if (child) {
+            child->cancel_input_state();
+        }
     }
 }
 

@@ -364,7 +364,7 @@ void NodeUi::set_focus_mode(FocusMode mode) {
 }
 
 bool NodeUi::can_grab_focus() const {
-    return focus_mode != FocusMode::None && get_global_visibility();
+    return focus_mode != FocusMode::None && get_global_visibility() && is_globally_input_enabled();
 }
 
 void NodeUi::set_focus_next(const std::weak_ptr<NodeUi> &next) {

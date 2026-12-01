@@ -42,6 +42,13 @@ void MenuButton::calc_minimum_size() {
     calculated_minimum_size.x = std::max(menu->get_effective_minimum_size().x, calculated_minimum_size.x);
 }
 
+void MenuButton::cancel_input_state() {
+    Button::cancel_input_state();
+    if (menu && menu->get_visibility()) {
+        menu->set_visibility(false);
+    }
+}
+
 void MenuButton::select_item(uint32_t item_index) {
     when_item_selected(item_index);
 }

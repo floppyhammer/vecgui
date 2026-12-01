@@ -24,6 +24,8 @@ public:
 
     void calc_minimum_size() override;
 
+    void cancel_input_state() override;
+
     /// Signals.
     Signal<uint32_t> on_item_selected;
 

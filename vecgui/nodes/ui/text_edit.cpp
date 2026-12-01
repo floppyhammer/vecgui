@@ -223,20 +223,22 @@ void TextEdit::input(InputEvent &event) {
                 }
 
                 if (key_args.key == KeyCode::V && ctrl_held) {
-                    if (selection_start_index != current_caret_index) {
-                        delete_selection();
-                    }
-                    auto clipboard_text = input_server->get_clipboard();
+                    if (editable) {
+                        if (selection_start_index != current_caret_index) {
+                            delete_selection();
+                        }
+                        auto clipboard_text = input_server->get_clipboard();
 
-                    if (numbers_only) {
-                        clipboard_text = keep_numbers(clipboard_text);
-                    }
+                        if (numbers_only) {
+                            clipboard_text = keep_numbers(clipboard_text);
+                        }
 
-                    std::u32string clipboard_text_u32;
-                    utf8_to_utf16(clipboard_text, clipboard_text_u32);
-                    label->insert_text(current_caret_index, clipboard_text);
-                    current_caret_index += clipboard_text_u32.size();
-                    selection_start_index = current_caret_index;
+                        std::u32string clipboard_text_u32;
+                        utf8_to_utf16(clipboard_text, clipboard_text_u32);
+                        label->insert_text(current_caret_index, clipboard_text);
+                        current_caret_index += clipboard_text_u32.size();
+                        selection_start_index = current_caret_index;
+                    }
                     consume_flag = true;
                 }
 
@@ -245,7 +247,9 @@ void TextEdit::input(InputEvent &event) {
                     auto count = std::abs((int)selection_start_index - (int)current_caret_index);
                     std::string selected_text = label->get_sub_text(start_index, count);
                     input_server->set_clipboard(selected_text.c_str());
-                    delete_selection();
+                    if (editable) {
+                        delete_selection();
+                    }
                     consume_flag = true;
                 }
             }
@@ -285,10 +289,20 @@ void TextEdit::draw() {
     auto theme_caret = theme_override_caret.value_or(default_theme->text_edit.caret);
     auto theme_selection = theme_override_selection.value_or(default_theme->text_edit.styles["selection"]);
 
+    const bool effectively_disabled = !is_globally_input_enabled();
+    if (effectively_disabled) {
+        label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
+    } else {
+        label->set_text_style(TextStyle{default_theme->label.colors["text"]});
+    }
+
     // Draw bg.
     {
         std::optional<StyleBox> active_style_box;
         active_style_box = has_focus() ? theme_focused : theme_normal;
+        if ((!editable || effectively_disabled) && theme_override_uneditable.has_value()) {
+            active_style_box = theme_override_uneditable;
+        }
 
         if (active_style_box.has_value()) {
             vector_server->draw_style_box(active_style_box.value(), global_transform, size);

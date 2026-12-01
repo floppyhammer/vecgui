@@ -145,6 +145,10 @@ void Node::flush_self_pending() {
             // Set self as the parent of the new node.
             new_child->parent = this;
             new_child->set_tree_recursive(tree_);
+            if (!new_child->get_global_visibility() || !new_child->is_globally_input_enabled()) {
+                new_child->cancel_subtree_input_state();
+                new_child->release_subtree_focus();
+            }
 
             if (pending.index >= children.size()) {
                 children.push_back(new_child);
@@ -171,6 +175,10 @@ void Node::flush_self_pending() {
             // Set self as the parent of the new node.
             new_child->parent = this;
             new_child->set_tree_recursive(tree_);
+            if (!new_child->get_global_visibility() || !new_child->is_globally_input_enabled()) {
+                new_child->cancel_subtree_input_state();
+                new_child->release_subtree_focus();
+            }
 
             embedded_children.push_back(new_child);
 
@@ -276,6 +284,46 @@ void Node::cancel_subtree_input_state() {
         stack.pop_back();
 
         current->cancel_input_state();
+        for (auto it = current->pending_children.rbegin(); it != current->pending_children.rend(); ++it) {
+            if (it->node) {
+                stack.push_back(it->node.get());
+            }
+        }
+        for (auto it = current->pending_embedded_children.rbegin(); it != current->pending_embedded_children.rend();
+             ++it) {
+            if (*it) {
+                stack.push_back(it->get());
+            }
+        }
+        current->for_each_child_reversed([&stack](Node *child) { stack.push_back(child); });
+    }
+}
+
+void Node::release_subtree_focus() {
+    std::vector<Node *> stack;
+    stack.push_back(this);
+
+    while (!stack.empty()) {
+        Node *current = stack.back();
+        stack.pop_back();
+
+        if (current->is_ui_node()) {
+            auto *ui_node = static_cast<NodeUi *>(current);
+            if (ui_node->has_focus()) {
+                ui_node->release_focus();
+            }
+        }
+        for (auto it = current->pending_children.rbegin(); it != current->pending_children.rend(); ++it) {
+            if (it->node) {
+                stack.push_back(it->node.get());
+            }
+        }
+        for (auto it = current->pending_embedded_children.rbegin(); it != current->pending_embedded_children.rend();
+             ++it) {
+            if (*it) {
+                stack.push_back(it->get());
+            }
+        }
         current->for_each_child_reversed([&stack](Node *child) { stack.push_back(child); });
     }
 }
@@ -289,6 +337,7 @@ void Node::set_visibility(bool visible) {
 
     if (!visible_) {
         cancel_subtree_input_state();
+        release_subtree_focus();
         if (tree_ != nullptr) {
             if (auto *fm = tree_->get_focus_manager()) {
                 fm->validate_focus();
@@ -299,6 +348,37 @@ void Node::set_visibility(bool visible) {
     if (this->is_ui_node()) {
         static_cast<NodeUi *>(this)->queue_relayout();
     }
+}
+
+void Node::set_input_enabled(bool enabled) {
+    if (input_enabled_ == enabled) {
+        return;
+    }
+
+    input_enabled_ = enabled;
+
+    if (!input_enabled_) {
+        cancel_subtree_input_state();
+        release_subtree_focus();
+        if (tree_ != nullptr) {
+            if (auto *fm = tree_->get_focus_manager()) {
+                fm->validate_focus();
+            }
+        }
+    }
+}
+
+bool Node::is_input_enabled() const {
+    return input_enabled_;
+}
+
+bool Node::is_globally_input_enabled() const {
+    for (const Node *cur = this; cur != nullptr; cur = cur->parent) {
+        if (!cur->input_enabled_) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void Node::show() {

@@ -40,6 +40,9 @@ Button::Button() {
     add_embedded_child(margin_container);
 
     on_cursor_entered.connect([this] {
+        if (disabled_ || !is_globally_input_enabled()) {
+            return;
+        }
         hovered = true;
         on_hovered.emit();
         if (auto context = get_context()) {
@@ -209,7 +212,9 @@ void Button::draw() {
 
     icon_rect->set_texture(icon_normal_);
 
-    if (disabled_) {
+    const bool effectively_disabled = disabled_ || !is_globally_input_enabled();
+
+    if (effectively_disabled) {
         label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
     } else {
         label->set_text_style(TextStyle{default_theme->button.colors["text"]});
@@ -247,7 +252,7 @@ void Button::draw() {
             active_style_box = theme_pressed;
         }
 
-        if (disabled_) {
+        if (effectively_disabled) {
             active_style_box = theme_disabled;
         }
 
@@ -372,10 +377,7 @@ void Button::set_disabled(bool disabled) {
 
     disabled_ = disabled;
     if (disabled_) {
-        pressed = false;
-        pressed_by_mouse_ = false;
-        pressed_by_key_ = false;
-        pressed_position.reset();
+        cancel_input_state();
         release_focus();
     }
 }
@@ -402,7 +404,7 @@ void Button::on_focus_lost() {
 }
 
 void Button::trigger() {
-    if (disabled_) {
+    if (disabled_ || !is_globally_input_enabled()) {
         return;
     }
     if (toggle_mode) {

@@ -46,6 +46,8 @@ public:
 
     void set_tree(Tree *p_tree);
 
+    void cancel_input_state();
+
 private:
     bool collapsed = false;
     bool selected = false;
@@ -75,6 +77,8 @@ public:
     Tree();
 
     void input(InputEvent &event) override;
+
+    void cancel_input_state() override;
 
     void update(double dt) override;
 

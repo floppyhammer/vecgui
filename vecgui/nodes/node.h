@@ -174,7 +174,26 @@ public:
 
     virtual void set_visibility(bool visible);
 
-    /// Reset transient pointer/drag/press/hover states when this node (or an ancestor) is hidden or detached.
+    /**
+     * Enable or disable input processing and focus acquisition for this node and its entire subtree.
+     *
+     * When set to `false`:
+     * - Mouse, scroll, key, and text events are no longer dispatched to `input()` on this node or its descendants
+     *   (visible `NodeUi` nodes with `MouseFilter::Stop` still block pointer events from falling through).
+     * - Transient hover/press/drag states and active focus within the subtree are immediately cleared, and
+     *   `FocusManager` skips the subtree during `Tab` / `Shift+Tab` navigation.
+     * - Re-enabling (`true`) restores interactivity without overwriting per-widget states (e.g. `Button::is_disabled()`,
+     *   `TextEdit` editability, or `FocusMode`).
+     */
+    virtual void set_input_enabled(bool enabled);
+
+    /// Return whether input is enabled locally on this node (ignoring ancestors).
+    bool is_input_enabled() const;
+
+    /// Return whether input is enabled on this node and all of its ancestors up to the root.
+    bool is_globally_input_enabled() const;
+
+    /// Reset transient pointer/drag/press/hover states when this node (or an ancestor) is hidden, disabled, or detached.
     virtual void cancel_input_state() {
     }
 
@@ -209,6 +228,8 @@ public:
 protected:
     void cancel_subtree_input_state();
 
+    void release_subtree_focus();
+
     void flush_self_pending();
 
     struct PendingChild {
@@ -234,6 +255,8 @@ protected:
     bool ready_ = false;
 
     bool visible_ = true;
+
+    bool input_enabled_ = true;
 
     std::vector<std::shared_ptr<Node>> children;
 

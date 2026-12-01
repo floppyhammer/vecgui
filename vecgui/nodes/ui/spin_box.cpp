@@ -5,6 +5,7 @@
 
 #include "../../common/context.h"
 #include "../../common/geometry.h"
+#include "../../resources/default_resource.h"
 #include "../../resources/vector_image.h"
 #include "../../servers/vector_server.h"
 
@@ -127,6 +128,15 @@ void SpinBox::draw() {
     }
 
     auto vector_server = context->vector_server;
+
+    if (context->default_resource) {
+        auto default_theme = context->default_resource->get_default_theme();
+        if (!is_globally_input_enabled()) {
+            label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
+        } else {
+            label->set_text_style(TextStyle{default_theme->label.colors["text"]});
+        }
+    }
 
     // Draw bg.
     std::optional<StyleBox> active_style_box;
