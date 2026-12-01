@@ -11,7 +11,7 @@ UI architecture.
 
 ---
 
-## 🚀 Why VecGui?
+## Why VecGui?
 
 Most C++ GUI frameworks are either immediate-mode (like ImGui) which can be hard to manage for complex layouts, or
 bitmap-based which suffer from blurriness on HiDPI screens. **VecGui** offers a middle ground:
@@ -23,17 +23,17 @@ bitmap-based which suffer from blurriness on HiDPI screens. **VecGui** offers a 
   quality.
 - **Modern C++**: Built with C++17/20, utilizing smart pointers and modern memory management practices.
 
-## ✨ Features
+## Features
 
-- **🌲 Node-based Scene Management**: Everything is a `Node`. Manage your UI hierarchy intuitively.
-- **📐 Advanced Layout Containers**: Includes `HBoxContainer`, `VBoxContainer`, `GridContainer`, and `SplitContainer`
+- Node-based Scene Management**: Everything is a `Node`. Manage your UI hierarchy intuitively.
+- Advanced Layout Containers**: Includes `HBoxContainer`, `VBoxContainer`, `GridContainer`, and `SplitContainer`
   with flexible sizing flags (Fill, Shrink, Expand).
-- **🎨 High-Quality Rendering**: Support for gradients, complex paths, and subpixel text positioning via Pathfinder.
-- **🖥️ Multi-Window & HiDPI**: Native support for multiple windows and arbitrary display scaling.
-- **🌐 Internationalization (i18n)**: Built-in `TranslationServer` for localized applications.
-- **🤖 Cross-platform**: Works on Windows, Linux, macOS, and Android.
+- High-Quality Rendering**: Support for gradients, complex paths, and subpixel text positioning via Pathfinder.
+- Multi-Window & HiDPI**: Native support for multiple windows and arbitrary display scaling.
+- Internationalization (i18n)**: Built-in `TranslationServer` for localized applications.
+- Cross-platform**: Works on Windows, Linux, macOS, Android, and iOS.
 
-## 📦 Quick Start
+## Quick Start
 
 Creating a simple UI with a button in a horizontal container:
 
@@ -72,7 +72,7 @@ int main() {
 }
 ```
 
-## 🖼️ Gallery
+## Gallery
 
 |                  Buttons                   |                  Widgets                   |
 |:------------------------------------------:|:------------------------------------------:|
@@ -82,22 +82,15 @@ int main() {
 |:------------------------------------------:|:------------------------------------------:|
 | ![Example 2](screenshots/screenshot_2.png) | ![Example 3](screenshots/screenshot_3.png) |
 
-## 🛠️ Building
+## Building
 
-VecGui uses CMake. Ensure you have the necessary Vulkan/OpenGL SDKs installed.
+VecGui uses CMake.
 
 ```bash
 mkdir build && cd build
 cmake ..
 cmake --build .
 ```
-
-## 🗺️ Roadmap
-
-- [ ] Complete Signal/Slot implementation for event handling.
-- [ ] Theme and StyleBox resource system.
-- [ ] More complex widgets: `Tree`, `TabContainer`, `GraphEdit`.
-- [ ] Animation system (Tweens).
 
 ---
 *Inspired by Godot. Powered by Pathfinder.*
