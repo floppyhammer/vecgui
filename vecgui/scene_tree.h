@@ -14,15 +14,12 @@ class Window;
 namespace vecgui {
 
 class ProxyWindow;
+class PopupMenu;
 
-void transform_system(Node* base);
+/// Build a left-to-right preorder node list iteratively using an explicit work stack (zero recursion).
+void build_preorder_ltr(Node* base, std::vector<Node*>& out_preorder, std::vector<Node*>& work_stack);
 
 void propagate_draw(Node* base);
-
-/// Run calc_minimum_size() depth-first.
-void calc_minimum_size(Node* base);
-
-void layout_system(Node* base);
 
 /// Processing order: Input -> Update -> Draw.
 class SceneTree {
@@ -53,13 +50,42 @@ public:
         return context;
     }
 
+    void mark_topology_dirty() {
+        topology_dirty_ = true;
+    }
+
+    void mark_pending_children() {
+        has_pending_children_ = true;
+    }
+
+    void defer_release(std::shared_ptr<Node> node);
+
 private:
+    void flush_tree_pending_children();
+
+    void ensure_preorder_cache() const;
+
     /// Primary render target (can be a window or a generic target)
     std::shared_ptr<RenderTarget> root;
 
     GuiContext* context = nullptr;
 
     bool quited = false;
+
+    mutable bool topology_dirty_ = true;
+    bool has_pending_children_ = true;
+    bool in_process_ = false;
+
+    /// Persistent flattened preorder node list and explicit work stack (zero recursion, reused across passes & frames).
+    mutable std::vector<Node*> preorder_nodes_;
+    mutable std::vector<Node*> work_stack_;
+
+    /// Reusable scratch buffers to eliminate per-frame heap allocations.
+    std::vector<Node*> priority_nodes_buffer_;
+    std::vector<std::shared_ptr<Node>> input_child_stack_;
+    std::vector<std::shared_ptr<Node>> deferred_release_pool_;
+    mutable std::vector<RenderTarget*> render_targets_buffer_;
+    mutable std::vector<PopupMenu*> popup_menus_buffer_;
 };
 
 } // namespace vecgui

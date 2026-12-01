@@ -100,6 +100,34 @@ public:
     std::vector<std::shared_ptr<Node>> get_all_children();
     std::vector<std::shared_ptr<Node>> get_all_children_reversed();
 
+    const std::vector<std::shared_ptr<Node>> &get_children_ref() const {
+        return children;
+    }
+
+    const std::vector<std::shared_ptr<Node>> &get_embedded_children_ref() const {
+        return embedded_children;
+    }
+
+    template <typename Fn>
+    void for_each_child(Fn &&fn) const {
+        for (const auto &child : embedded_children) {
+            fn(child.get());
+        }
+        for (const auto &child : children) {
+            fn(child.get());
+        }
+    }
+
+    template <typename Fn>
+    void for_each_child_reversed(Fn &&fn) const {
+        for (auto it = children.rbegin(); it != children.rend(); ++it) {
+            fn(it->get());
+        }
+        for (auto it = embedded_children.rbegin(); it != embedded_children.rend(); ++it) {
+            fn(it->get());
+        }
+    }
+
     virtual std::shared_ptr<Node> get_child(size_t index);
 
     void remove_child(size_t index);
@@ -107,6 +135,10 @@ public:
     void remove_all_children();
 
     virtual bool is_ui_node() const;
+
+    virtual bool is_render_target() const {
+        return false;
+    }
 
     virtual void set_visibility(bool visible);
 
@@ -139,6 +171,8 @@ public:
     void flush_pending_children();
 
 protected:
+    void flush_self_pending();
+
     struct PendingChild {
         std::shared_ptr<Node> node;
         uint32_t index = 0xFFFFFFFF; // Max value for push_back
@@ -176,22 +210,5 @@ protected:
 
     SceneTree *tree_{};
 };
-
-/// Perform a depth-first-search preorder traversal from left-to-right.
-/// Usages: draw nodes back-to-front, propagate transform.
-/// See: https://faculty.cs.niu.edu/~mcmahon/CS241/Notes/Data_Structures/binary_tree_traversals.html
-void dfs_preorder_ltr_traversal(Node *node, std::vector<Node *> &ordered_nodes);
-
-/// Perform a depth-first-search postorder traversal from left-to-right.
-/// Usages: calculate node minimum size leaf-to-root.
-/// See: https://faculty.cs.niu.edu/~mcmahon/CS241/Notes/Data_Structures/binary_tree_traversals.html
-void dfs_postorder_ltr_traversal(Node *node, std::vector<Node *> &ordered_nodes);
-
-/// Perform a postorder traversal from right-to-left.
-/// Usages: handle input events front-to-back.
-/// See: https://faculty.cs.niu.edu/~mcmahon/CS241/Notes/Data_Structures/binary_tree_traversals.html
-void dfs_postorder_rtl_traversal(Node *node, std::vector<Node *> &ordered_nodes);
-
-void dfs_postorder_rtl_traversal_skip_priority_node_and_invisible(Node *node, std::vector<Node *> &ordered_nodes);
 
 } // namespace vecgui

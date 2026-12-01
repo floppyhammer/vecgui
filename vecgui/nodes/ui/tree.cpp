@@ -228,25 +228,45 @@ void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offse
     container->set_position(Vec2F(offset_x, offset_y) + global_position);
     container->set_size({tree->get_size().x - offset_x, item_height});
 
-    // Ensure all internal nodes have their minimum sizes calculated before layout.
-    std::vector<Node *> descendants;
-    dfs_postorder_ltr_traversal(container.get(), descendants);
-    for (auto &node : descendants) {
+    // Flatten container subtree once without recursion and run all passes over the linear array.
+    thread_local std::vector<Node *> item_preorder;
+    thread_local std::vector<Node *> item_stack;
+    build_preorder_ltr(container.get(), item_preorder, item_stack);
+
+    for (auto it = item_preorder.rbegin(); it != item_preorder.rend(); ++it) {
+        Node *node = *it;
         if (node->is_ui_node()) {
-            dynamic_cast<NodeUi *>(node)->calc_minimum_size();
+            static_cast<NodeUi *>(node)->calc_minimum_size();
         }
     }
 
-    layout_system(container.get());
+    for (Node *node : item_preorder) {
+        if (node->is_ui_node()) {
+            auto *ui_node = static_cast<NodeUi *>(node);
+            if (ui_node->is_layout_dirty()) {
+                ui_node->apply_anchor();
+                ui_node->adjust_layout();
+                ui_node->clear_layout_dirty();
+            }
+        }
+    }
 
-    transform_system(container.get());
+    for (Node *node : item_preorder) {
+        if (node->is_ui_node()) {
+            auto *ui_node = static_cast<NodeUi *>(node);
+            Node *parent = ui_node->get_parent();
+            if (parent != nullptr && parent->is_ui_node()) {
+                ui_node->calc_global_transform(static_cast<NodeUi *>(parent)->get_global_transform());
+            } else {
+                ui_node->calc_global_transform(Pathfinder::Transform2());
+            }
+        }
+    }
 
-    std::vector<Node *> nodes;
-    dfs_preorder_ltr_traversal(container.get(), nodes);
-    for (auto &node : nodes) {
+    for (Node *node : item_preorder) {
         node->update(0);
         if (node->is_ui_node()) {
-            dynamic_cast<NodeUi *>(node)->clear_layout_dirty();
+            static_cast<NodeUi *>(node)->clear_layout_dirty();
         }
     }
 
@@ -269,7 +289,18 @@ void TreeItem::propagate_calc_minimum_size(float folding_width,
 
     uncollapsed_item_count++;
 
-    calc_minimum_size(container.get());
+    thread_local std::vector<Node *> item_preorder;
+    thread_local std::vector<Node *> item_stack;
+    build_preorder_ltr(container.get(), item_preorder, item_stack);
+    for (auto it = item_preorder.rbegin(); it != item_preorder.rend(); ++it) {
+        Node *node = *it;
+        if (node->is_ui_node()) {
+            auto *ui_node = static_cast<NodeUi *>(node);
+            if (ui_node->is_layout_dirty()) {
+                ui_node->calc_minimum_size();
+            }
+        }
+    }
 
     // Firstly, the item height will be decided by the minimum height of the icon and label.
     float item_height = std::max(label->get_effective_minimum_size().y, icon->get_custom_minimum_size().y);

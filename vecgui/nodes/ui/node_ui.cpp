@@ -31,7 +31,7 @@ void NodeUi::queue_relayout() {
     layout_is_dirty = true;
 
     if (parent && parent->is_ui_node()) {
-        auto ui_parent = dynamic_cast<NodeUi *>(parent);
+        auto ui_parent = static_cast<NodeUi *>(parent);
         ui_parent->queue_relayout();
     }
 }
@@ -146,7 +146,7 @@ void NodeUi::calc_global_transform(const Transform2 &parent_global_transform) {
     calculated_global_transform = parent_global_transform * get_local_transform();
     calculated_global_position = position;
     if (parent && parent->is_ui_node()) {
-        auto ui_parent = dynamic_cast<NodeUi *>(parent);
+        auto ui_parent = static_cast<NodeUi *>(parent);
         calculated_global_position = ui_parent->get_global_position() + position;
     }
 }
@@ -232,12 +232,11 @@ void NodeUi::set_size(Vec2F new_size) {
 
     // When size changes, all UI children (including embedded ones) must be notified
     // to re-evaluate their anchors and internal layouts.
-    for (auto &child : get_all_children()) {
+    for_each_child([](Node *child) {
         if (child->is_ui_node()) {
-            auto cast_child = dynamic_cast<NodeUi *>(child.get());
-            cast_child->queue_relayout();
+            static_cast<NodeUi *>(child)->queue_relayout();
         }
-    }
+    });
 }
 
 Vec2F NodeUi::get_position() const {
@@ -275,7 +274,7 @@ void NodeUi::release_focus() {
 
 ColorU NodeUi::get_global_modulate() {
     if (parent && parent->is_ui_node()) {
-        auto cast_parent = dynamic_cast<NodeUi *>(parent);
+        auto cast_parent = static_cast<NodeUi *>(parent);
         return ColorU(modulate.to_f32() * cast_parent->get_global_modulate().to_f32());
     }
 
@@ -308,7 +307,7 @@ Vec2F NodeUi::get_max_child_min_size() const {
 
     for (auto &child : children) {
         if (child->is_ui_node()) {
-            auto cast_child = dynamic_cast<NodeUi *>(child.get());
+            auto cast_child = static_cast<NodeUi *>(child.get());
             max_child_min_size = max_child_min_size.max(cast_child->get_effective_minimum_size());
         }
     }
@@ -325,7 +324,7 @@ void NodeUi::apply_anchor() {
 
     // If it has no parent or the parent is not a UI node, use the parent window's size for anchoring.
     if (parent && parent->is_ui_node()) {
-        auto ui_parent = dynamic_cast<NodeUi *>(parent);
+        auto ui_parent = static_cast<NodeUi *>(parent);
         parent_size = ui_parent->get_size();
     } else if (tree_) {
         parent_size = tree_->get_view_size().to_f32();
@@ -432,12 +431,11 @@ AnchorFlag NodeUi::get_anchor_flag() const {
 void NodeUi::when_parent_size_changed(Vec2F new_size) {
     queue_relayout();
     on_parent_size_changed.emit(new_size);
-    for (auto &child : get_all_children()) {
+    for_each_child([this](Node *child) {
         if (child->is_ui_node()) {
-            auto cast_child = dynamic_cast<NodeUi *>(child.get());
-            cast_child->when_parent_size_changed(size);
+            static_cast<NodeUi *>(child)->when_parent_size_changed(size);
         }
-    }
+    });
 }
 
 } // namespace vecgui

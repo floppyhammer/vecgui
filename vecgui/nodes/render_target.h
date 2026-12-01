@@ -18,6 +18,10 @@ class RenderTarget : public Node {
 public:
     explicit RenderTarget(Vec2I size);
 
+    bool is_render_target() const override {
+        return true;
+    }
+
     void update(double dt) override;
 
 protected:

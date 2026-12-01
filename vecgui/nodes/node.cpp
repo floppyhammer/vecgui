@@ -48,70 +48,6 @@ std::string get_node_type_name(NodeType type) {
     return NodeNames[(uint32_t)type];
 }
 
-void dfs_preorder_ltr_traversal(Node *node, std::vector<Node *> &ordered_nodes) {
-    if (node == nullptr) {
-        return;
-    }
-
-    // Debug print.
-    // std::cout << "Node: " << get_node_type_name(node->type) << std::endl;
-
-    ordered_nodes.push_back(node);
-
-    for (auto &child : node->get_all_children()) {
-        dfs_preorder_ltr_traversal(child.get(), ordered_nodes);
-    }
-}
-
-void dfs_postorder_ltr_traversal(Node *node, std::vector<Node *> &ordered_nodes) {
-    if (node == nullptr) {
-        return;
-    }
-
-    for (auto &child : node->get_all_children()) {
-        dfs_postorder_ltr_traversal(child.get(), ordered_nodes);
-    }
-
-    // Debug print.
-    // std::cout << "Node: " << get_node_type_name(node->type) << std::endl;
-
-    ordered_nodes.push_back(node);
-}
-
-void dfs_postorder_rtl_traversal(Node *node, std::vector<Node *> &ordered_nodes) {
-    if (node == nullptr) {
-        return;
-    }
-
-    for (auto &riter : std::ranges::reverse_view(node->get_all_children())) {
-        dfs_postorder_rtl_traversal(riter.get(), ordered_nodes);
-    }
-
-    // Debug print.
-    // std::cout << "Node: " << get_node_type_name(node->type) << std::endl;
-
-    ordered_nodes.push_back(node);
-}
-
-void dfs_postorder_rtl_traversal_skip_priority_node_and_invisible(Node *node, std::vector<Node *> &ordered_nodes) {
-    if (node == nullptr || !node->get_visibility()) {
-        return;
-    }
-
-    // Skip RenderTarget, ProxyWindow and all its children.
-    if (dynamic_cast<RenderTarget *>(node)) {
-        return;
-    }
-
-    auto all_children = node->get_all_children();
-
-    for (auto &riter : std::ranges::reverse_view(all_children)) {
-        dfs_postorder_rtl_traversal_skip_priority_node_and_invisible(riter.get(), ordered_nodes);
-    }
-
-    ordered_nodes.push_back(node);
-}
-
 void Node::ready() {
     if (ready_ && tree_ != nullptr) {
         return;
@@ -174,16 +110,24 @@ void Node::add_child(const std::shared_ptr<Node> &new_child) {
     assert(new_child && new_child.get() != this);
 
     pending_children.push_back({new_child});
+    if (tree_ != nullptr) {
+        tree_->mark_pending_children();
+    }
 }
 
 void Node::add_embedded_child(const std::shared_ptr<Node> &new_child) {
     assert(new_child && new_child.get() != this);
 
     pending_embedded_children.push_back(new_child);
+    if (tree_ != nullptr) {
+        tree_->mark_pending_children();
+    }
 }
 
-void Node::flush_pending_children() {
+void Node::flush_self_pending() {
     ready();
+
+    bool changed = false;
 
     // 1. Process pending normal children.
     if (!pending_children.empty()) {
@@ -208,9 +152,7 @@ void Node::flush_pending_children() {
                 children.insert(children.begin() + pending.index, new_child);
             }
 
-            if (this->is_ui_node()) {
-                dynamic_cast<NodeUi *>(this)->queue_relayout();
-            }
+            changed = true;
         }
     }
 
@@ -232,15 +174,31 @@ void Node::flush_pending_children() {
 
             embedded_children.push_back(new_child);
 
-            if (this->is_ui_node()) {
-                dynamic_cast<NodeUi *>(this)->queue_relayout();
-            }
+            changed = true;
         }
     }
 
-    // 3. Recursively flush ALL children (both existing and newly added).
-    for (auto &child : get_all_children()) {
-        child->flush_pending_children();
+    if (changed) {
+        if (this->is_ui_node()) {
+            static_cast<NodeUi *>(this)->queue_relayout();
+        }
+        if (tree_ != nullptr) {
+            tree_->mark_topology_dirty();
+        }
+    }
+}
+
+void Node::flush_pending_children() {
+    std::vector<Node *> stack;
+    stack.push_back(this);
+
+    while (!stack.empty()) {
+        Node *current = stack.back();
+        stack.pop_back();
+
+        current->flush_self_pending();
+
+        current->for_each_child_reversed([&stack](Node *child) { stack.push_back(child); });
     }
 }
 
@@ -248,6 +206,9 @@ void Node::add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t i
     assert(new_child && new_child.get() != this);
 
     pending_children.push_back({new_child, index});
+    if (tree_ != nullptr) {
+        tree_->mark_pending_children();
+    }
 }
 
 std::shared_ptr<Node> Node::get_child(size_t index) {
@@ -259,21 +220,46 @@ std::shared_ptr<Node> Node::get_child(size_t index) {
 }
 
 void Node::remove_child(size_t index) {
-    if (index < 0 || index >= children.size()) {
+    if (index >= children.size()) {
         return;
     }
+
+    std::shared_ptr<Node> removed = std::move(children[index]);
     children.erase(children.begin() + index);
 
+    removed->parent = nullptr;
+    if (tree_ != nullptr) {
+        SceneTree *old_tree = tree_;
+        removed->set_tree_recursive(nullptr);
+        old_tree->mark_topology_dirty();
+        old_tree->defer_release(std::move(removed));
+    }
+
     if (this->is_ui_node()) {
-        dynamic_cast<NodeUi *>(this)->queue_relayout();
+        static_cast<NodeUi *>(this)->queue_relayout();
     }
 }
 
 void Node::remove_all_children() {
+    if (children.empty()) {
+        return;
+    }
+
+    for (auto &removed : children) {
+        removed->parent = nullptr;
+        if (tree_ != nullptr) {
+            removed->set_tree_recursive(nullptr);
+            tree_->defer_release(std::move(removed));
+        }
+    }
     children.clear();
 
+    if (tree_ != nullptr) {
+        tree_->mark_topology_dirty();
+    }
+
     if (this->is_ui_node()) {
-        dynamic_cast<NodeUi *>(this)->queue_relayout();
+        static_cast<NodeUi *>(this)->queue_relayout();
     }
 }
 
@@ -289,7 +275,7 @@ void Node::set_visibility(bool visible) {
     visible_ = visible;
 
     if (this->is_ui_node()) {
-        dynamic_cast<NodeUi *>(this)->queue_relayout();
+        static_cast<NodeUi *>(this)->queue_relayout();
     }
 }
 
@@ -332,9 +318,7 @@ uint8_t Node::get_window_index() const {
 }
 
 void Node::when_parent_size_changed(Vec2F new_size) {
-    for (auto &child : get_all_children()) {
-        child->when_parent_size_changed(new_size);
-    }
+    for_each_child([new_size](Node *child) { child->when_parent_size_changed(new_size); });
 }
 
 void Node::when_subtree_changed() {
@@ -367,11 +351,12 @@ void Node::set_tree_recursive(SceneTree *tree) {
 
     if (tree_ != nullptr) {
         ready();
+        if (!pending_children.empty() || !pending_embedded_children.empty()) {
+            tree_->mark_pending_children();
+        }
     }
 
-    for (auto &child : get_all_children()) {
-        child->set_tree_recursive(tree);
-    }
+    for_each_child([tree](Node *child) { child->set_tree_recursive(tree); });
 }
 
 } // namespace vecgui
