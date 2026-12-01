@@ -144,11 +144,7 @@ void ProxyWindow::post_draw_propagation() {
 }
 
 void ProxyWindow::set_visibility(bool visible) {
-    if (visible_ == visible) {
-        return;
-    }
-
-    visible_ = visible;
+    Node::set_visibility(visible);
 }
 
 std::shared_ptr<Pathfinder::Window> ProxyWindow::get_raw_window() const {

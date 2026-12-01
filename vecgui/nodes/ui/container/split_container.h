@@ -23,6 +23,8 @@ public:
 
     void input(InputEvent &event) override;
 
+    void cancel_input_state() override;
+
     void set_separation(float new_separation);
 
     void set_split_ratio(float new_ratio);

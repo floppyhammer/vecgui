@@ -142,12 +142,9 @@ void PopupMenu::set_visibility(bool visible) {
         return;
     }
 
-    visible_ = visible;
+    Node::set_visibility(visible);
 
-    if (visible_) {
-        // Trigger a relayout to handle positioning and sizing in adjust_layout().
-        queue_relayout();
-    } else {
+    if (!visible_) {
         when_popup_hide();
     }
 }

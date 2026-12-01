@@ -141,6 +141,15 @@ ChildInputFilterResult NodeUi::filter_child_input(const GuiContext *context,
     return ChildInputFilterResult::Pass;
 }
 
+void NodeUi::cancel_input_state() {
+    pressed_mouse_position.reset();
+    is_pressed_inside = false;
+    if (is_cursor_inside) {
+        is_cursor_inside = false;
+        cursor_exited();
+    }
+}
+
 void NodeUi::input(InputEvent &event) {
     const bool is_mouse_event = (event.type == InputEventType::MouseMotion ||
                                  event.type == InputEventType::MouseButton ||

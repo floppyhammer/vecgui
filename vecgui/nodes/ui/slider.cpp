@@ -122,6 +122,12 @@ void Slider::input(InputEvent &event) {
     }
 }
 
+void Slider::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    pressed = false;
+    pressed_position.reset();
+}
+
 void Slider::update(double dt) {
     NodeUi::update(dt);
 }

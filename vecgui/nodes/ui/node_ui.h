@@ -174,6 +174,8 @@ public:
                                               const InputEvent &event,
                                               InputEvent &out_replacement_event) const override;
 
+    void cancel_input_state() override;
+
     void draw() override;
 
     void set_mouse_filter(MouseFilter filter);

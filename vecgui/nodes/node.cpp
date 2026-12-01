@@ -267,6 +267,19 @@ bool Node::is_ui_node() const {
     return false;
 }
 
+void Node::cancel_subtree_input_state() {
+    std::vector<Node *> stack;
+    stack.push_back(this);
+
+    while (!stack.empty()) {
+        Node *current = stack.back();
+        stack.pop_back();
+
+        current->cancel_input_state();
+        current->for_each_child_reversed([&stack](Node *child) { stack.push_back(child); });
+    }
+}
+
 void Node::set_visibility(bool visible) {
     if (visible_ == visible) {
         return;
@@ -274,9 +287,12 @@ void Node::set_visibility(bool visible) {
 
     visible_ = visible;
 
-    if (!visible_ && tree_ != nullptr) {
-        if (auto *fm = tree_->get_focus_manager()) {
-            fm->validate_focus();
+    if (!visible_) {
+        cancel_subtree_input_state();
+        if (tree_ != nullptr) {
+            if (auto *fm = tree_->get_focus_manager()) {
+                fm->validate_focus();
+            }
         }
     }
 
@@ -353,8 +369,11 @@ void Node::set_tree_recursive(SceneTree *tree) {
         return;
     }
 
-    if (tree == nullptr && this->is_ui_node()) {
-        static_cast<NodeUi *>(this)->release_focus();
+    if (tree == nullptr) {
+        cancel_input_state();
+        if (this->is_ui_node()) {
+            static_cast<NodeUi *>(this)->release_focus();
+        }
     }
 
     tree_ = tree;

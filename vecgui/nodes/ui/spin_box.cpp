@@ -105,6 +105,13 @@ void SpinBox::input(InputEvent &event) {
     }
 }
 
+void SpinBox::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    pressed = false;
+    pressed_inside = false;
+    drag_to_adjust_value = false;
+}
+
 void SpinBox::update(double dt) {
     NodeUi::update(dt);
 }

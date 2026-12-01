@@ -174,6 +174,10 @@ public:
 
     virtual void set_visibility(bool visible);
 
+    /// Reset transient pointer/drag/press/hover states when this node (or an ancestor) is hidden or detached.
+    virtual void cancel_input_state() {
+    }
+
     void show();
 
     void hide();
@@ -203,6 +207,8 @@ public:
     void flush_pending_children();
 
 protected:
+    void cancel_subtree_input_state();
+
     void flush_self_pending();
 
     struct PendingChild {

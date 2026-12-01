@@ -169,6 +169,17 @@ void SplitContainer::input(InputEvent &event) {
     }
 }
 
+void SplitContainer::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    grabber_pressed_pos_.reset();
+    if (cursor_in_) {
+        if (auto *ctx = get_context(); ctx && ctx->input_server) {
+            ctx->input_server->set_cursor(ctx->render_context, get_window_index(), CursorShape::Arrow);
+        }
+        cursor_in_ = false;
+    }
+}
+
 void SplitContainer::draw() {
     if (!visible_) {
         return;

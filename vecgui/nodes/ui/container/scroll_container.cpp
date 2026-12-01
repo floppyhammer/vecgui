@@ -107,16 +107,19 @@ void ScrollContainer::input(InputEvent &event) {
                         pressed_mouse_position = to_local(args.position);
                         prev_hscroll = hscroll;
                         prev_vscroll = vscroll;
+                        max_movement = {};
+                        inertial_speed = {};
                         if (mouse_filter == MouseFilter::Stop) {
                             consume_flag = true;
                         }
                     }
                 } else {
-                    if (max_movement.length() > 1) {
+                    if (pressed_mouse_position.has_value() && max_movement.length() > 1) {
                         inertial_speed = max_movement * inertia;
                         lerp_elapsed_ = 0;
                     }
 
+                    max_movement = {};
                     pressed_mouse_position.reset();
                     prev_hscroll.reset();
                     prev_vscroll.reset();
@@ -126,9 +129,9 @@ void ScrollContainer::input(InputEvent &event) {
         case InputEventType::MouseMotion: {
             const auto &args = event.args.mouse_motion;
 
-            max_movement = args.relative;
-
             if (pressed_mouse_position.has_value()) {
+                max_movement = args.relative;
+
                 Vec2F local_pos;
                 if (try_to_local(args.position, local_pos)) {
                     hscroll = prev_hscroll.value() - (local_pos.x - pressed_mouse_position.value().x);
@@ -145,6 +148,14 @@ void ScrollContainer::input(InputEvent &event) {
     if (consume_flag) {
         event.consumed = true;
     }
+}
+
+void ScrollContainer::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    prev_hscroll.reset();
+    prev_vscroll.reset();
+    max_movement = {};
+    inertial_speed = {};
 }
 
 void ScrollContainer::update(double dt) {

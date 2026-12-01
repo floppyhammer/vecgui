@@ -10,6 +10,8 @@ public:
 
     void input(InputEvent &event) override;
 
+    void cancel_input_state() override;
+
     void update(double dt) override;
 
     void draw_scroll_bar();

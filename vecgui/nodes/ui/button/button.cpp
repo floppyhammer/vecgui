@@ -62,13 +62,31 @@ void Button::calc_minimum_size() {
 }
 
 void Button::input(InputEvent &event) {
+    constexpr float kDragCancelSlop = 5.0f;
     bool key_consumed = false;
+
+    const auto is_drag_canceled = [this, kDragCancelSlop](Vec2F current_pos) {
+        if (!pressed_position.has_value()) {
+            return true;
+        }
+        if (!has_point(pressed_position.value())) {
+            return true;
+        }
+        const float button_drift = ((get_global_transform() * pressed_local_position_) - pressed_position.value()).length();
+        if (button_drift > kDragCancelSlop) {
+            return true;
+        }
+        if (mouse_filter == MouseFilter::Pass && (current_pos - pressed_position.value()).length() > kDragCancelSlop) {
+            return true;
+        }
+        return false;
+    };
 
     if (!disabled_) {
         if (event.type == InputEventType::MouseMotion) {
             const auto &args = event.args.mouse_motion;
 
-            if (event.consumed || !has_point(args.position)) {
+            if (event.consumed || !has_point(args.position) || (pressed_by_mouse_ && is_drag_canceled(args.position))) {
                 pressed_by_mouse_ = false;
                 pressed_position.reset();
                 if (!pressed_by_key_ && !toggle_mode) {
@@ -84,11 +102,12 @@ void Button::input(InputEvent &event) {
             if (!event.consumed && inside) {
                 if (args.pressed) {
                     pressed_position = args.position;
+                    pressed_local_position_ = to_local(args.position);
                     pressed_by_mouse_ = true;
                     pressed = true;
                     notify_pressed();
                 } else {
-                    if (pressed_by_mouse_) {
+                    if (pressed_by_mouse_ && !is_drag_canceled(args.position)) {
                         if (toggle_mode) {
                             if (group) {
                                 group->notify_toggled(this);
@@ -102,7 +121,8 @@ void Button::input(InputEvent &event) {
                     }
 
                     pressed_by_mouse_ = false;
-                    if (!pressed_by_key_) {
+                    pressed_position.reset();
+                    if (!pressed_by_key_ && !toggle_mode) {
                         pressed = false;
                     }
                     notify_released();
@@ -362,6 +382,16 @@ void Button::set_disabled(bool disabled) {
 
 bool Button::can_grab_focus() const {
     return !disabled_ && NodeUi::can_grab_focus();
+}
+
+void Button::cancel_input_state() {
+    NodeUi::cancel_input_state();
+    pressed_by_mouse_ = false;
+    pressed_by_key_ = false;
+    pressed_position.reset();
+    if (!toggle_mode) {
+        pressed = false;
+    }
 }
 
 void Button::on_focus_lost() {

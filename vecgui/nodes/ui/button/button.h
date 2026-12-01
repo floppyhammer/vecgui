@@ -37,6 +37,7 @@ public:
 
     void set_icon_pressed(const std::shared_ptr<Image> &icon);
 
+    /// If to disable all styles.
     void set_flat(bool flat) {
         flat_ = flat;
     }
@@ -78,11 +79,11 @@ public:
     ToggleButtonGroup *group = nullptr;
 
     /// Signals.
-    Signal<> on_hovered;   // Cursor entered
-    Signal<> on_pressed;   // Button is down
-    Signal<> on_released;  // Button is up
-    Signal<> on_triggered; // Button pressed then released
-    Signal<bool> on_toggled;   // For toggle mode only
+    Signal<> on_hovered;     // Cursor entered
+    Signal<> on_pressed;     // Button is down
+    Signal<> on_released;    // Button is up
+    Signal<> on_triggered;   // Button pressed then released
+    Signal<bool> on_toggled; // For toggle mode only
 
     // Style overrides.
     std::optional<StyleBox> theme_override_normal;
@@ -91,6 +92,9 @@ public:
     std::optional<StyleBox> theme_override_focused;
     std::optional<StyleBox> theme_override_disabled;
 
+public:
+    void cancel_input_state() override;
+
 protected:
     void on_focus_lost() override;
 
@@ -98,6 +102,7 @@ protected:
     bool pressed_by_mouse_ = false;
     bool pressed_by_key_ = false;
     std::optional<Vec2F> pressed_position;
+    Vec2F pressed_local_position_{};
     bool hovered = false;
 
     bool toggle_mode = false;
