@@ -135,7 +135,7 @@ void Button::input(InputEvent &event) {
             if (!args.pressed) {
                 pressed_by_mouse_ = false;
                 pressed_position.reset();
-                if (!toggle_mode && !pressed_by_key_) {
+                if (!pressed_by_key_) {
                     pressed = false;
                 }
             }
