@@ -1,7 +1,6 @@
 #include "scene_tree.h"
 
 #include "nodes/proxy_window.h"
-#include "nodes/ui/popup_menu.h"
 #include "servers/render_server.h"
 
 namespace vecgui {
@@ -28,10 +27,8 @@ void build_preorder_ltr(Node* base, std::vector<Node*>& out_preorder, std::vecto
 
 namespace {
 
-void collect_popup_menus_iterative(Node* target,
-                                   std::vector<PopupMenu*>& popup_menus,
-                                   std::vector<Node*>& work_stack) {
-    popup_menus.clear();
+void collect_overlays_iterative(Node* target, std::vector<Node*>& overlays, std::vector<Node*>& work_stack) {
+    overlays.clear();
     if (target == nullptr) {
         return;
     }
@@ -43,8 +40,8 @@ void collect_popup_menus_iterative(Node* target,
         Node* current = work_stack.back();
         work_stack.pop_back();
 
-        if (current->get_node_type() == NodeType::PopupMenu) {
-            popup_menus.push_back(static_cast<PopupMenu*>(current));
+        if (current->is_top_level_overlay()) {
+            overlays.push_back(current);
         }
 
         current->for_each_child_reversed([&work_stack](Node* child) { work_stack.push_back(child); });
@@ -59,58 +56,43 @@ void propagate_input(GuiContext* context,
         return;
     }
 
-    // Snapshot children into a reusable stack buffer (embedded_children then children, iterated in reverse)
-    // to preserve lifetime and mutation safety if an input callback modifies children, without heap churn.
-    const size_t base_index = child_stack.size();
-    const auto& embedded = node->get_embedded_children_ref();
-    const auto& children = node->get_children_ref();
-    child_stack.insert(child_stack.end(), embedded.begin(), embedded.end());
-    child_stack.insert(child_stack.end(), children.begin(), children.end());
-    const size_t end_index = child_stack.size();
+    InputEvent clipped_event;
+    const ChildInputFilterResult clip_result = node->filter_child_input(context, event, clipped_event);
 
-    for (size_t i = end_index; i > base_index; --i) {
-        Node* child = child_stack[i - 1].get();
+    if (clip_result != ChildInputFilterResult::Block) {
+        // Snapshot children into a reusable stack buffer (embedded_children then children, iterated in reverse)
+        // to preserve lifetime and mutation safety if an input callback modifies children, without heap churn.
+        const size_t base_index = child_stack.size();
+        const auto& embedded = node->get_embedded_children_ref();
+        const auto& children = node->get_children_ref();
+        child_stack.insert(child_stack.end(), embedded.begin(), embedded.end());
+        child_stack.insert(child_stack.end(), children.begin(), children.end());
+        const size_t end_index = child_stack.size();
+
+        for (size_t i = end_index; i > base_index; --i) {
+            Node* child = child_stack[i - 1].get();
 #ifdef VECGUI_USE_WINDOW
-        if (child->is_render_target()) {
-            continue;
-        }
+            if (child->is_render_target()) {
+                continue;
+            }
 #endif
-        if (!node->get_visibility()) {
-            continue;
-        }
+            if (!node->get_visibility()) {
+                continue;
+            }
+            if (child->is_top_level_overlay() && child != node) {
+                continue;
+            }
 
-        // Do not propagate out-of-bounds mouse input events if they are explicitly ignored.
-        if (node->get_node_type() == NodeType::ScrollContainer) {
-            auto* ui_node = static_cast<NodeUi*>(node);
-
-            // Intercept out-of-scope mouse input events.
-            auto global_position = ui_node->get_global_position();
-
-            auto active_rect = RectF(global_position, global_position + ui_node->get_size());
-
-            switch (event.type) {
-                case InputEventType::MouseMotion:
-                case InputEventType::MouseButton:
-                case InputEventType::MouseScroll: {
-                    if (!active_rect.contains_point(context->input_server->cursor_position)) {
-                        // todo: send an unfocus signal
-                        InputEvent dummy_event = event; // Copy
-                        dummy_event.consumed = false;
-                        dummy_event.type = InputEventType::MouseMotion;
-                        dummy_event.args.mouse_motion.position = {-99999, -99999};
-                        propagate_input(context, child, dummy_event, child_stack);
-                        continue;
-                    }
-                } break;
-                default:
-                    break;
+            if (clip_result == ChildInputFilterResult::Replace) {
+                InputEvent replacement = clipped_event;
+                propagate_input(context, child, replacement, child_stack);
+            } else {
+                propagate_input(context, child, event, child_stack);
             }
         }
 
-        propagate_input(context, child, event, child_stack);
+        child_stack.resize(base_index);
     }
-
-    child_stack.resize(base_index);
 
     node->input(event);
 }
@@ -118,6 +100,7 @@ void propagate_input(GuiContext* context,
 } // namespace
 
 SceneTree::SceneTree(GuiContext* context, Vec2I primary_window_size) : context(context) {
+    init_focus_manager();
 #ifdef VECGUI_USE_WINDOW
     auto primary_window = std::make_shared<ProxyWindow>(primary_window_size, 0);
     primary_window->name = "Primary window";
@@ -129,10 +112,45 @@ SceneTree::SceneTree(GuiContext* context, Vec2I primary_window_size) : context(c
 }
 
 SceneTree::SceneTree(GuiContext* context) : context(context) {
+    init_focus_manager();
     // In headless mode, we use a generic RenderTarget as the root.
     root = std::make_shared<RenderTarget>(Vec2I{1, 1});
     root->name = "Root";
     root->set_tree_recursive(this);
+}
+
+SceneTree::~SceneTree() {
+    if (auto* fm = get_focus_manager()) {
+        fm->clear_focus();
+    }
+    if (root) {
+        root->set_tree_recursive(nullptr);
+        root.reset();
+    }
+    if (context && fallback_focus_manager_ && context->focus_manager == fallback_focus_manager_.get()) {
+        context->focus_manager = nullptr;
+    }
+}
+
+void SceneTree::init_focus_manager() {
+    if (context == nullptr || context->focus_manager == nullptr) {
+        fallback_focus_manager_ = std::make_unique<FocusManager>();
+        if (context != nullptr) {
+            context->focus_manager = fallback_focus_manager_.get();
+        }
+    }
+}
+
+FocusManager* SceneTree::get_focus_manager() const {
+    if (context != nullptr && context->focus_manager != nullptr) {
+        return context->focus_manager;
+    }
+    return fallback_focus_manager_.get();
+}
+
+const std::vector<Node*>& SceneTree::get_preorder_nodes() const {
+    ensure_preorder_cache();
+    return preorder_nodes_;
 }
 
 void propagate_draw(Node* base) {
@@ -152,7 +170,7 @@ void propagate_draw(Node* base) {
         if (child->is_render_target()) {
             return;
         }
-        if (child->get_node_type() == NodeType::PopupMenu) {
+        if (child->is_top_level_overlay()) {
             return;
         }
 
@@ -225,32 +243,54 @@ void SceneTree::process(double dt) {
 
     ensure_preorder_cache();
 
+    FocusManager* focus_manager = get_focus_manager();
+    if (focus_manager != nullptr) {
+        focus_manager->validate_focus();
+    }
+
     // 2. Input dispatch (reverse of preorder LTR == exact postorder RTL for priority nodes).
-    auto& input_queue = context->input_server->input_queue;
-    if (!input_queue.empty()) {
-        priority_nodes_buffer_.clear();
-        for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
-            Node* node = *it;
-            if (node->is_render_target() || node->get_node_type() == NodeType::PopupMenu) {
-                priority_nodes_buffer_.push_back(node);
-            }
-        }
-
-        for (Node* p_node : priority_nodes_buffer_) {
-            if (p_node->tree_ != this || !p_node->get_visibility()) {
-                continue;
-            }
-
+    if (context != nullptr && context->input_server != nullptr) {
+        auto& input_queue = context->input_server->input_queue;
+        if (!input_queue.empty()) {
             for (auto& event : input_queue) {
-                if (event.window_index != p_node->get_window_index()) {
-                    continue;
+                ensure_preorder_cache();
+                priority_nodes_buffer_.clear();
+                for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
+                    Node* node = *it;
+                    if (node->is_render_target() || node->is_top_level_overlay()) {
+                        priority_nodes_buffer_.push_back(node);
+                    }
                 }
 
-                propagate_input(context, p_node, event, input_child_stack_);
-            }
-        }
+                const bool is_pointer_press =
+                    (event.type == InputEventType::MouseButton && event.args.mouse_button.pressed);
+                if (is_pointer_press && focus_manager != nullptr) {
+                    focus_manager->begin_pointer_press();
+                }
 
-        ensure_preorder_cache();
+                for (Node* p_node : priority_nodes_buffer_) {
+                    if (p_node->tree_ != this || !p_node->get_visibility()) {
+                        continue;
+                    }
+                    if (event.window_index != p_node->get_window_index()) {
+                        continue;
+                    }
+
+                    propagate_input(context, p_node, event, input_child_stack_);
+                }
+
+                if (is_pointer_press && focus_manager != nullptr) {
+                    focus_manager->end_pointer_press(event.window_index);
+                }
+
+                if (!event.consumed && focus_manager != nullptr) {
+                    ensure_preorder_cache();
+                    focus_manager->handle_unhandled_input(this, context->input_server, event);
+                }
+            }
+
+            ensure_preorder_cache();
+        }
     }
 
     // 3. Update (flat forward preorder LTR).
@@ -304,6 +344,10 @@ void SceneTree::process(double dt) {
         }
     }
 
+    if (focus_manager != nullptr) {
+        focus_manager->validate_focus();
+    }
+
     in_process_ = false;
     deferred_release_pool_.clear();
 }
@@ -325,21 +369,21 @@ bool SceneTree::render() const {
             continue;
         }
 
-        // Get all pop menus that belong to this target iteratively.
-        collect_popup_menus_iterative(target, popup_menus_buffer_, work_stack_);
+        // Get all top-level overlays (e.g. PopupMenu) that belong to this target iteratively.
+        collect_overlays_iterative(target, overlay_nodes_buffer_, work_stack_);
 
         target->pre_draw_propagation();
 
         // Collect renderable objects
         propagate_draw(target);
 
-        // Draw popup menus
-        for (auto* m : popup_menus_buffer_) {
-            if (!m->get_visibility()) {
+        // Draw overlays on top
+        for (auto* overlay : overlay_nodes_buffer_) {
+            if (!overlay->get_visibility()) {
                 continue;
             }
 
-            propagate_draw(m);
+            propagate_draw(overlay);
         }
 
         // Submit render commands

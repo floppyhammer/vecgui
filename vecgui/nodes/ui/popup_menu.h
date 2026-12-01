@@ -29,6 +29,10 @@ class PopupMenu : public NodeUi {
 public:
     PopupMenu();
 
+    bool is_top_level_overlay() const override {
+        return true;
+    }
+
     void input(InputEvent &event) override;
 
     void draw() override;

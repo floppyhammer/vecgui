@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "../../common/geometry.h"
@@ -10,11 +11,20 @@
 
 namespace vecgui {
 
+class FocusManager;
+
 /// How a UI node handles mouse input propagation.
 enum class MouseFilter {
     Stop,   // Use input and mark it as consumed.
     Pass,   // Use input and don't mark it as consumed.
     Ignore, // Ignore input.
+};
+
+/// How a UI node participates in the focus system.
+enum class FocusMode {
+    None,  // Cannot receive focus.
+    Click, // Can receive focus by mouse click or explicit grab_focus(), skipped by Tab navigation.
+    All,   // Can receive focus by mouse click, explicit grab_focus(), and Tab / Shift+Tab navigation.
 };
 
 /// Anchor takes effect only when a UI node is not a child of a container.
@@ -82,8 +92,12 @@ struct ContainerSizing {
 };
 
 class NodeUi : public Node {
+    friend class FocusManager;
+
 public:
     NodeUi();
+
+    ~NodeUi() override;
 
     virtual void set_position(Vec2F new_position);
 
@@ -130,13 +144,31 @@ public:
 
     void calc_global_transform(const Transform2 &parent_global_transform);
 
+    /// Transform a global/screen point into this node's local [0, size] coordinate space.
+    /// Returns false if the global transform is singular (e.g. zero scale).
+    bool try_to_local(Vec2F global_point, Vec2F &out_local_point) const;
+
+    /// Transform a global/screen point into this node's local [0, size] coordinate space.
+    Vec2F to_local(Vec2F global_point) const;
+
+    /// Transform-aware hit-testing against this node's local [0, size] bounds.
+    virtual bool has_point(Vec2F global_point) const;
+
     virtual bool ignore_mouse_input_outside_rect() const {
         return false;
     }
 
+    ChildInputFilterResult filter_child_input(const GuiContext *context,
+                                              const InputEvent &event,
+                                              InputEvent &out_replacement_event) const override;
+
     void draw() override;
 
     void set_mouse_filter(MouseFilter filter);
+
+    MouseFilter get_mouse_filter() const {
+        return mouse_filter;
+    }
 
     void set_pivot(Vec2F new_pivot);
 
@@ -163,6 +195,26 @@ public:
     void set_container_sizing_v(ContainerSizingFlag flag_v);
 
     Vec2F get_local_mouse_position() const;
+
+    void set_focus_mode(FocusMode mode);
+
+    FocusMode get_focus_mode() const {
+        return focus_mode;
+    }
+
+    bool has_focus() const {
+        return focused;
+    }
+
+    virtual bool can_grab_focus() const;
+
+    void set_focus_next(const std::weak_ptr<NodeUi> &next);
+
+    void set_focus_prev(const std::weak_ptr<NodeUi> &prev);
+
+    NodeUi *get_focus_next() const;
+
+    NodeUi *get_focus_prev() const;
 
     virtual void grab_focus();
 
@@ -197,12 +249,23 @@ public:
     /// Signals.
     Signal<> on_cursor_entered;
     Signal<> on_cursor_exited;
+    Signal<> on_focus_entered;
     Signal<> on_focus_released;
     Signal<Vec2F> on_parent_size_changed;
 
     std::optional<StyleBox> debug_box;
 
 protected:
+    virtual void on_focus_gained() {
+    }
+
+    virtual void on_focus_lost() {
+    }
+
+    void set_focused_internal(FocusManager *manager, bool new_focused, bool emit_signals);
+
+    FocusManager *resolve_focus_manager() const;
+
     ContainerSizing container_sizing{};
 
     Vec2F size{16, 16};
@@ -222,6 +285,13 @@ protected:
     bool layout_is_dirty = true;
 
     bool focused = false;
+
+    FocusMode focus_mode = FocusMode::None;
+
+    FocusManager *active_focus_manager_ = nullptr;
+
+    std::weak_ptr<NodeUi> focus_next_;
+    std::weak_ptr<NodeUi> focus_prev_;
 
     bool is_pressed_inside = false;
 

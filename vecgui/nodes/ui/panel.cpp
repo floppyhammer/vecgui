@@ -25,13 +25,11 @@ void Panel::draw() {
 
     auto vector_server = context->vector_server;
 
-    auto global_position = get_global_position();
-
     auto default_theme = context->default_resource->get_default_theme();
 
     auto theme_panel = theme_override_bg_.value_or(default_theme->panel.styles["background"]);
 
-    vector_server->draw_style_box(theme_panel, global_position, size);
+    vector_server->draw_style_box(theme_panel, get_global_transform(), size);
 }
 
 } // namespace vecgui

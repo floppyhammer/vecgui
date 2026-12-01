@@ -88,12 +88,11 @@ void TabBar::draw() {
     }
 
     auto vs = context->vector_server;
-    auto global_pos = get_global_position();
     auto default_theme = context->default_resource->get_default_theme();
 
     auto theme_tab_bg = theme_override_tab_bg.value_or(default_theme->tab_container.styles["tab_background"]);
 
-    vs->draw_style_box(theme_tab_bg, global_pos, size);
+    vs->draw_style_box(theme_tab_bg, get_global_transform(), size);
 
     for (const auto &btn : tab_buttons) {
         btn->theme_override_normal = default_theme->tab_container.styles["tab_button_normal"];

@@ -27,7 +27,13 @@ enum class InputEventType {
 enum class KeyCode {
     Unknown = 0,
     LeftControl,
+    RightControl,
     LeftShift,
+    RightShift,
+    Tab,
+    Enter,
+    Space,
+    Escape,
     C,
     V,
     X,
@@ -53,6 +59,8 @@ public:
             KeyCode key;
             bool pressed;
             bool repeated;
+            bool shift;
+            bool ctrl;
         } key{};
         struct {
             uint8_t button;
@@ -128,6 +136,12 @@ public:
     void set_cursor(RenderContext* render_context, uint8_t window_index, CursorShape shape);
 
     bool is_key_pressed(KeyCode code) const;
+
+    bool is_shift_pressed() const;
+
+    bool is_ctrl_pressed() const;
+
+    void set_key_pressed(KeyCode code, bool pressed);
 
 private:
     std::shared_ptr<GlfwData> glfw_data_;

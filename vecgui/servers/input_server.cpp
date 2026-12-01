@@ -146,6 +146,8 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
         auto &key_args = input_event.args.key;
         key_args.pressed = action == GLFW_PRESS;
         key_args.repeated = action == GLFW_REPEAT;
+        key_args.shift = (mods & GLFW_MOD_SHIFT) != 0;
+        key_args.ctrl = (mods & GLFW_MOD_CONTROL) != 0;
 
         switch (key) {
             case GLFW_KEY_BACKSPACE: {
@@ -169,8 +171,27 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
             case GLFW_KEY_LEFT_CONTROL: {
                 key_args.key = KeyCode::LeftControl;
             } break;
+            case GLFW_KEY_RIGHT_CONTROL: {
+                key_args.key = KeyCode::RightControl;
+            } break;
             case GLFW_KEY_LEFT_SHIFT: {
                 key_args.key = KeyCode::LeftShift;
+            } break;
+            case GLFW_KEY_RIGHT_SHIFT: {
+                key_args.key = KeyCode::RightShift;
+            } break;
+            case GLFW_KEY_TAB: {
+                key_args.key = KeyCode::Tab;
+            } break;
+            case GLFW_KEY_ENTER:
+            case GLFW_KEY_KP_ENTER: {
+                key_args.key = KeyCode::Enter;
+            } break;
+            case GLFW_KEY_SPACE: {
+                key_args.key = KeyCode::Space;
+            } break;
+            case GLFW_KEY_ESCAPE: {
+                key_args.key = KeyCode::Escape;
             } break;
             case GLFW_KEY_C: {
                 key_args.key = KeyCode::C;
@@ -285,6 +306,22 @@ void InputServer::set_cursor(RenderContext *render_context, uint8_t window_index
 
 bool InputServer::is_key_pressed(KeyCode code) const {
     return keys_pressed.find(code) != keys_pressed.end();
+}
+
+bool InputServer::is_shift_pressed() const {
+    return is_key_pressed(KeyCode::LeftShift) || is_key_pressed(KeyCode::RightShift);
+}
+
+bool InputServer::is_ctrl_pressed() const {
+    return is_key_pressed(KeyCode::LeftControl) || is_key_pressed(KeyCode::RightControl);
+}
+
+void InputServer::set_key_pressed(KeyCode code, bool pressed) {
+    if (pressed) {
+        keys_pressed.insert(code);
+    } else {
+        keys_pressed.erase(code);
+    }
 }
 
 void InputServer::set_cursor_captured(RenderContext *render_context, uint8_t window_index, bool captured) {

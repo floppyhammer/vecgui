@@ -29,6 +29,7 @@ App::App(Vec2I primary_window_size, bool use_vulkan) {
     render_context = std::make_unique<RenderContext>();
     default_resource = std::make_unique<DefaultResource>();
     translation_server = std::make_unique<TranslationServer>();
+    focus_manager = std::make_unique<FocusManager>();
 
     // Fill the context container.
     context.engine = engine.get();
@@ -38,6 +39,7 @@ App::App(Vec2I primary_window_size, bool use_vulkan) {
     context.render_context = render_context.get();
     context.default_resource = default_resource.get();
     context.translation_server = translation_server.get();
+    context.focus_manager = focus_manager.get();
 
     #ifdef __APPLE__
     auto backend = Pathfinder::BackendType::Metal;
@@ -81,6 +83,7 @@ App::App(ANativeWindow* native_window, void* asset_manager, Vec2I window_size, b
     render_context = std::make_unique<RenderContext>();
     default_resource = std::make_unique<DefaultResource>();
     translation_server = std::make_unique<TranslationServer>();
+    focus_manager = std::make_unique<FocusManager>();
 
     // Fill the context container.
     context.engine = engine.get();
@@ -90,6 +93,7 @@ App::App(ANativeWindow* native_window, void* asset_manager, Vec2I window_size, b
     context.render_context = render_context.get();
     context.default_resource = default_resource.get();
     context.translation_server = translation_server.get();
+    context.focus_manager = focus_manager.get();
 
     engine->asset_manager = asset_manager;
 

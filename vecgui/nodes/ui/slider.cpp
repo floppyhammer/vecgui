@@ -12,6 +12,7 @@ namespace vecgui {
 
 Slider::Slider() {
     type = NodeType::Slider;
+    focus_mode = FocusMode::All;
 }
 
 void Slider::on_ready() {
@@ -55,46 +56,59 @@ void Slider::ready() {
 }
 
 void Slider::input(InputEvent &event) {
-    auto global_position = get_global_position();
-
     bool consume_flag = false;
 
     if (!disabled_) {
         if (event.type == InputEventType::MouseMotion) {
-            auto args = event.args.mouse_motion;
+            const auto &args = event.args.mouse_motion;
 
             if (pressed) {
-                auto local_pos = args.position - global_position;
-                consume_flag = true;
-                float new_ratio = (local_pos.x - grabber_margin_) / (size.x - grabber_margin_ * 2);
-                change_ratio(new_ratio);
+                Vec2F local_pos;
+                if (try_to_local(args.position, local_pos)) {
+                    consume_flag = true;
+                    const float denom = size.x - grabber_margin_ * 2.0f;
+                    if (denom > 0.0f) {
+                        const float new_ratio = (local_pos.x - grabber_margin_) / denom;
+                        change_ratio(new_ratio);
+                    }
+                }
             }
         }
 
         if (event.type == InputEventType::MouseButton) {
-            const auto args = event.args.mouse_button;
+            const auto &args = event.args.mouse_button;
 
             if (!args.pressed) {
                 pressed = false;
             }
 
-            // Consumed by other UI nodes.
-            if (event.consumed) {
-            } else {
-                if (RectF(global_position, global_position + size).contains_point(args.position)) {
-                    // Mouse button pressed
-                    if (args.pressed) {
-                        pressed_position = args.position;
-                        pressed = true;
+            if (!event.consumed && has_point(args.position)) {
+                if (args.pressed) {
+                    pressed_position = args.position;
+                    pressed = true;
 
-                        auto local_pos = args.position - global_position;
-                        consume_flag = true;
-                        float new_ratio = (local_pos.x - grabber_margin_) / (size.x - grabber_margin_ * 2);
+                    const auto local_pos = to_local(args.position);
+                    const float denom = size.x - grabber_margin_ * 2.0f;
+                    if (denom > 0.0f) {
+                        const float new_ratio = (local_pos.x - grabber_margin_) / denom;
                         change_ratio(new_ratio);
-
-                        // notify_pressed();
                     }
+                }
 
+                consume_flag = true;
+            }
+        }
+
+        if (event.type == InputEventType::Key && has_focus() && !event.consumed) {
+            const auto &key_args = event.args.key;
+            if (key_args.pressed || key_args.repeated) {
+                const float span = range_end_ - range_start_;
+                const float ratio_step = (integer_mode_ && span > 0.0f) ? (1.0f / span) : 0.05f;
+                if (key_args.key == KeyCode::Left || key_args.key == KeyCode::Down) {
+                    change_ratio(ratio_ - ratio_step);
+                    consume_flag = true;
+                } else if (key_args.key == KeyCode::Right || key_args.key == KeyCode::Up) {
+                    change_ratio(ratio_ + ratio_step);
                     consume_flag = true;
                 }
             }
@@ -144,13 +158,14 @@ void Slider::draw() {
 
     if (pressed) {
         vector_server->draw_circle(grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill_pressed"]);
+    } else if (hovered || has_focus()) {
+        vector_server->draw_circle(grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill_hovered"]);
     } else {
-        if (hovered) {
-            vector_server->draw_circle(
-                grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill_hovered"]);
-        } else {
-            vector_server->draw_circle(grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill"]);
-        }
+        vector_server->draw_circle(grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill"]);
+    }
+
+    if (has_focus()) {
+        vector_server->draw_circle(grabber_center, 11, 1.5f, false, default_theme->accent_color);
     }
 
     vector_server->draw_circle(grabber_center, 8, 3, false, default_theme->slider.colors["grabber_border"]);
@@ -190,6 +205,22 @@ void Slider::set_value(float new_value) {
 
 void Slider::set_integer_mode(bool enabled) {
     integer_mode_ = enabled;
+}
+
+void Slider::set_disabled(bool disabled) {
+    if (disabled_ == disabled) {
+        return;
+    }
+
+    disabled_ = disabled;
+    if (disabled_) {
+        pressed = false;
+        release_focus();
+    }
+}
+
+bool Slider::can_grab_focus() const {
+    return !disabled_ && NodeUi::can_grab_focus();
 }
 
 void Slider::change_ratio(float new_ratio) {

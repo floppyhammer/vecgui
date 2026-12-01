@@ -9,6 +9,10 @@ class Container : public NodeUi {
 public:
     Container();
 
+    bool is_container() const override {
+        return true;
+    }
+
     void update(double dt) override;
 
     void calc_minimum_size() override;

@@ -51,6 +51,12 @@ enum class NodeType {
     Max,
 };
 
+enum class ChildInputFilterResult {
+    Pass = 0, // Propagate the original input event to children.
+    Replace,  // Propagate `out_replacement_event` to children (e.g., hover/press exit outside clip bounds).
+    Block,    // Do not propagate this event to children.
+};
+
 std::string get_node_type_name(NodeType type);
 
 class SceneTree;
@@ -136,8 +142,23 @@ public:
 
     virtual bool is_ui_node() const;
 
+    virtual bool is_container() const {
+        return false;
+    }
+
+    virtual bool is_top_level_overlay() const {
+        return false;
+    }
+
     virtual bool is_render_target() const {
         return false;
+    }
+
+    /// Polymorphic hook allowing clipping containers to intercept or rewrite child input before propagation.
+    virtual ChildInputFilterResult filter_child_input(const GuiContext *context,
+                                                      const InputEvent &event,
+                                                      InputEvent &out_replacement_event) const {
+        return ChildInputFilterResult::Pass;
     }
 
     virtual void set_visibility(bool visible);

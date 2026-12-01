@@ -21,6 +21,7 @@ OffscreenApp::OffscreenApp(std::shared_ptr<Pathfinder::Device> device,
     render_context = std::make_unique<RenderContext>();
     default_resource = std::make_unique<DefaultResource>();
     translation_server = std::make_unique<TranslationServer>();
+    focus_manager = std::make_unique<FocusManager>();
 
     // Fill the context container.
     context.engine = engine.get();
@@ -30,6 +31,7 @@ OffscreenApp::OffscreenApp(std::shared_ptr<Pathfinder::Device> device,
     context.render_context = render_context.get();
     context.default_resource = default_resource.get();
     context.translation_server = translation_server.get();
+    context.focus_manager = focus_manager.get();
 
     render_context->init(nullptr, device, queue);
     vector_server->init(size, device, queue, Pathfinder::RenderMode::Hybrid);

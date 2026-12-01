@@ -31,13 +31,14 @@ public:
 
     void calc_minimum_size() override;
 
-    void grab_focus() override;
-
-    void release_focus() override;
-
     void set_editable(bool new_value);
 
     void set_numbers_only(bool new_value);
+
+protected:
+    void on_focus_gained() override;
+
+public:
 
     std::optional<StyleBox> theme_override_normal;
     std::optional<StyleBox> theme_override_focused;

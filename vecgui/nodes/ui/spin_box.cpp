@@ -12,6 +12,7 @@ namespace vecgui {
 
 SpinBox::SpinBox() {
     type = NodeType::SpinBox;
+    focus_mode = FocusMode::All;
 
     theme_normal = std::optional(StyleBox());
     theme_normal->bg_color = ColorU(10, 10, 10);
@@ -43,29 +44,29 @@ void SpinBox::calc_minimum_size() {
 }
 
 void SpinBox::input(InputEvent &event) {
-    auto global_position = get_global_position();
-    auto active_rect = RectF(global_position, global_position + size);
-
     bool consume_flag = false;
 
     if (event.type == InputEventType::MouseMotion) {
-        auto args = event.args.mouse_motion;
+        const auto &args = event.args.mouse_motion;
 
         if (pressed_inside) {
-            if (drag_to_adjust_value) {
-                set_value(value + args.relative.x * step);
+            Vec2F local_pos;
+            if (try_to_local(args.position, local_pos)) {
+                if (drag_to_adjust_value) {
+                    set_value(value + (local_pos.x - last_drag_local_x_) * step);
+                }
+                last_drag_local_x_ = local_pos.x;
+                drag_to_adjust_value = true;
             }
-
-            drag_to_adjust_value = true;
         }
 
-        if (active_rect.contains_point(args.position)) {
+        if (has_point(args.position)) {
             consume_flag = true;
         }
     }
 
     if (event.type == InputEventType::MouseButton) {
-        auto args = event.args.mouse_button;
+        const auto &args = event.args.mouse_button;
 
         if (!args.pressed) {
             pressed_inside = false;
@@ -73,27 +74,35 @@ void SpinBox::input(InputEvent &event) {
         }
 
         if (event.consumed) {
-            focused = false;
             pressed_inside = false;
-        } else {
-            if (active_rect.contains_point(args.position)) {
-                if (args.pressed) {
-                    focused = true;
-                    pressed_inside = true;
-                }
-
-                consume_flag = true;
-            } else {
-                focused = false;
+        } else if (has_point(args.position)) {
+            if (args.pressed) {
+                pressed_inside = true;
+                last_drag_local_x_ = to_local(args.position).x;
             }
-        }
 
-        if (consume_flag) {
-            event.consumed = true;
+            consume_flag = true;
+        }
+    }
+
+    if (event.type == InputEventType::Key && has_focus() && !event.consumed) {
+        const auto &key_args = event.args.key;
+        if (key_args.pressed || key_args.repeated) {
+            if (key_args.key == KeyCode::Left || key_args.key == KeyCode::Down) {
+                set_value(value - step);
+                consume_flag = true;
+            } else if (key_args.key == KeyCode::Right || key_args.key == KeyCode::Up) {
+                set_value(value + step);
+                consume_flag = true;
+            }
         }
     }
 
     NodeUi::input(event);
+
+    if (consume_flag) {
+        event.consumed = true;
+    }
 }
 
 void SpinBox::update(double dt) {
@@ -112,14 +121,12 @@ void SpinBox::draw() {
 
     auto vector_server = context->vector_server;
 
-    auto global_position = get_global_position();
-
     // Draw bg.
     std::optional<StyleBox> active_style_box;
-    active_style_box = focused ? theme_focused : theme_normal;
+    active_style_box = has_focus() ? theme_focused : theme_normal;
 
     if (active_style_box.has_value()) {
-        vector_server->draw_style_box(active_style_box.value(), global_position, size);
+        vector_server->draw_style_box(active_style_box.value(), get_global_transform(), size);
     }
 
     NodeUi::draw();
@@ -139,6 +146,10 @@ void SpinBox::set_size(Vec2F p_size) {
 
     container_h->set_size(final_size);
     size = final_size;
+}
+
+void SpinBox::on_focus_gained() {
+    when_focused();
 }
 
 void SpinBox::when_focused() {

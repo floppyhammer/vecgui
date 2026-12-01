@@ -1,9 +1,12 @@
 #include "node_ui.h"
 
+#include <cmath>
+
 #include "../../common/context.h"
 #include "../../common/geometry.h"
 #include "../../resources/default_resource.h"
 #include "../../scene_tree.h"
+#include "../../servers/focus_manager.h"
 #include "../../servers/vector_server.h"
 
 using Pathfinder::Rect;
@@ -13,6 +16,12 @@ namespace vecgui {
 NodeUi::NodeUi() {
     type = NodeType::NodeUi;
     calculated_global_transform = Pathfinder::Transform2();
+}
+
+NodeUi::~NodeUi() {
+    if (active_focus_manager_ != nullptr) {
+        active_focus_manager_->notify_node_detaching(this, false);
+    }
 }
 
 void NodeUi::calc_minimum_size() {
@@ -62,26 +71,94 @@ void NodeUi::update(double dt) {
     Node::update(dt);
 }
 
+bool NodeUi::try_to_local(Vec2F global_point, Vec2F &out_local_point) const {
+    const float det = calculated_global_transform.m11() * calculated_global_transform.m22() -
+                      calculated_global_transform.m21() * calculated_global_transform.m12();
+    if (std::abs(det) <= 1e-6f) {
+        return false;
+    }
+
+    out_local_point = calculated_global_transform.inverse() * global_point;
+    return true;
+}
+
+Vec2F NodeUi::to_local(Vec2F global_point) const {
+    Vec2F local_point{-99999.0f, -99999.0f};
+    try_to_local(global_point, local_point);
+    return local_point;
+}
+
+bool NodeUi::has_point(Vec2F global_point) const {
+    Vec2F local_point;
+    if (!try_to_local(global_point, local_point)) {
+        return false;
+    }
+
+    return RectF({0.0f, 0.0f}, size).contains_point(local_point);
+}
+
+ChildInputFilterResult NodeUi::filter_child_input(const GuiContext *context,
+                                                  const InputEvent &event,
+                                                  InputEvent &out_replacement_event) const {
+    if (!ignore_mouse_input_outside_rect()) {
+        return ChildInputFilterResult::Pass;
+    }
+
+    switch (event.type) {
+        case InputEventType::MouseMotion: {
+            if (!has_point(event.args.mouse_motion.position)) {
+                out_replacement_event = event;
+                out_replacement_event.consumed = false;
+                out_replacement_event.args.mouse_motion.position = {-99999.0f, -99999.0f};
+                return ChildInputFilterResult::Replace;
+            }
+        } break;
+        case InputEventType::MouseButton: {
+            if (!has_point(event.args.mouse_button.position)) {
+                if (!event.args.mouse_button.pressed) {
+                    // Allow button-up to reach children with out-of-bounds coordinates so pressed states reset cleanly.
+                    out_replacement_event = event;
+                    out_replacement_event.consumed = false;
+                    out_replacement_event.args.mouse_button.position = {-99999.0f, -99999.0f};
+                    return ChildInputFilterResult::Replace;
+                }
+                return ChildInputFilterResult::Block;
+            }
+        } break;
+        case InputEventType::MouseScroll: {
+            if (context && context->input_server && !has_point(context->input_server->cursor_position)) {
+                return ChildInputFilterResult::Block;
+            }
+        } break;
+        default:
+            break;
+    }
+
+    return ChildInputFilterResult::Pass;
+}
+
 void NodeUi::input(InputEvent &event) {
-    if (mouse_filter == MouseFilter::Ignore) {
+    const bool is_mouse_event = (event.type == InputEventType::MouseMotion ||
+                                 event.type == InputEventType::MouseButton ||
+                                 event.type == InputEventType::MouseScroll);
+
+    if (is_mouse_event && mouse_filter == MouseFilter::Ignore) {
         return;
     }
 
-    auto global_to_local = calculated_global_transform.inverse();
-
-    // Hit testing rect in local space.
-    auto local_rect = RectF(-pivot * size, -pivot * size + size);
+    // Hit-testing rect in local space [0, size] (get_local_transform() already accounts for -pivot * size).
+    RectF local_rect({0.0f, 0.0f}, size);
 
     // Handle mouse input propagation.
     bool consume_flag = false;
 
     switch (event.type) {
         case InputEventType::MouseMotion: {
-            auto local_pos = global_to_local * event.args.mouse_motion.position;
-            // Mouse position relative to the node's top-left.
-            local_mouse_position = local_pos + pivot * size;
+            Vec2F local_pos{-99999.0f, -99999.0f};
+            const bool valid = try_to_local(event.args.mouse_motion.position, local_pos);
+            local_mouse_position = local_pos;
 
-            if (local_rect.contains_point(local_pos)) {
+            if (valid && local_rect.contains_point(local_pos)) {
                 if (!event.consumed) {
                     if (!is_cursor_inside) {
                         cursor_entered();
@@ -98,16 +175,15 @@ void NodeUi::input(InputEvent &event) {
             }
         } break;
         case InputEventType::MouseButton: {
-            auto args = event.args.mouse_button;
-            auto local_pos = global_to_local * args.position;
+            const auto &args = event.args.mouse_button;
 
             if (!event.consumed && args.pressed) {
-                if (local_rect.contains_point(local_pos)) {
-                    grab_focus();
+                if (has_point(args.position)) {
+                    if (can_grab_focus()) {
+                        grab_focus();
+                    }
 
                     consume_flag = true;
-                } else {
-                    release_focus();
                 }
             }
         } break;
@@ -263,13 +339,88 @@ Vec2F NodeUi::get_local_mouse_position() const {
     return local_mouse_position;
 }
 
+void NodeUi::set_focus_mode(FocusMode mode) {
+    if (focus_mode == mode) {
+        return;
+    }
+
+    focus_mode = mode;
+    if (focus_mode == FocusMode::None && focused) {
+        release_focus();
+    }
+}
+
+bool NodeUi::can_grab_focus() const {
+    return focus_mode != FocusMode::None && get_global_visibility();
+}
+
+void NodeUi::set_focus_next(const std::weak_ptr<NodeUi> &next) {
+    focus_next_ = next;
+}
+
+void NodeUi::set_focus_prev(const std::weak_ptr<NodeUi> &prev) {
+    focus_prev_ = prev;
+}
+
+NodeUi *NodeUi::get_focus_next() const {
+    return focus_next_.lock().get();
+}
+
+NodeUi *NodeUi::get_focus_prev() const {
+    return focus_prev_.lock().get();
+}
+
+FocusManager *NodeUi::resolve_focus_manager() const {
+    if (active_focus_manager_ != nullptr) {
+        return active_focus_manager_;
+    }
+    return tree_ ? tree_->get_focus_manager() : nullptr;
+}
+
+void NodeUi::set_focused_internal(FocusManager *manager, bool new_focused, bool emit_signals) {
+    if (focused == new_focused) {
+        active_focus_manager_ = new_focused ? manager : nullptr;
+        return;
+    }
+
+    focused = new_focused;
+    active_focus_manager_ = new_focused ? manager : nullptr;
+
+    if (!emit_signals) {
+        return;
+    }
+
+    if (focused) {
+        on_focus_gained();
+        on_focus_entered.emit();
+    } else {
+        on_focus_lost();
+        on_focus_released.emit();
+    }
+}
+
 void NodeUi::grab_focus() {
-    focused = true;
+    if (!can_grab_focus()) {
+        return;
+    }
+
+    if (auto *fm = resolve_focus_manager()) {
+        fm->grab_focus(this);
+    } else {
+        set_focused_internal(nullptr, true, true);
+    }
 }
 
 void NodeUi::release_focus() {
-    on_focus_released.emit();
-    focused = false;
+    if (!focused) {
+        return;
+    }
+
+    if (auto *fm = resolve_focus_manager()) {
+        fm->release_focus(this);
+    } else {
+        set_focused_internal(nullptr, false, true);
+    }
 }
 
 ColorU NodeUi::get_global_modulate() {
@@ -282,24 +433,7 @@ ColorU NodeUi::get_global_modulate() {
 }
 
 bool NodeUi::is_inside_container() const {
-    if (parent) {
-        switch (parent->get_node_type()) {
-            case NodeType::Container:
-            case NodeType::CenterContainer:
-            case NodeType::CollapseContainer:
-            case NodeType::MarginContainer:
-            case NodeType::HBoxContainer:
-            case NodeType::VBoxContainer:
-            case NodeType::ScrollContainer:
-            case NodeType::TabContainer:
-            case NodeType::TabBar: {
-                return true;
-            }
-            default:
-                return false;
-        }
-    }
-    return false;
+    return parent != nullptr && parent->is_container();
 }
 
 Vec2F NodeUi::get_max_child_min_size() const {

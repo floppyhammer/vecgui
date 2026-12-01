@@ -1,20 +1,20 @@
 #pragma once
 
+#include <memory>
 #include <thread>
+#include <vector>
 
 #include "common/context.h"
 #include "nodes/node.h"
 #include "nodes/render_target.h"
 #include "nodes/ui/button/button.h"
+#include "servers/focus_manager.h"
 
 namespace Pathfinder {
 class Window;
 }
 
 namespace vecgui {
-
-class ProxyWindow;
-class PopupMenu;
 
 /// Build a left-to-right preorder node list iteratively using an explicit work stack (zero recursion).
 void build_preorder_ltr(Node* base, std::vector<Node*>& out_preorder, std::vector<Node*>& work_stack);
@@ -29,6 +29,8 @@ public:
     SceneTree(GuiContext* context, Vec2I primary_window_size);
 
     explicit SceneTree(GuiContext* context);
+
+    ~SceneTree();
 
     void process(double dt);
 
@@ -50,6 +52,10 @@ public:
         return context;
     }
 
+    FocusManager* get_focus_manager() const;
+
+    const std::vector<Node*>& get_preorder_nodes() const;
+
     void mark_topology_dirty() {
         topology_dirty_ = true;
     }
@@ -61,6 +67,8 @@ public:
     void defer_release(std::shared_ptr<Node> node);
 
 private:
+    void init_focus_manager();
+
     void flush_tree_pending_children();
 
     void ensure_preorder_cache() const;
@@ -69,6 +77,8 @@ private:
     std::shared_ptr<RenderTarget> root;
 
     GuiContext* context = nullptr;
+
+    std::unique_ptr<FocusManager> fallback_focus_manager_;
 
     bool quited = false;
 
@@ -85,7 +95,7 @@ private:
     std::vector<std::shared_ptr<Node>> input_child_stack_;
     std::vector<std::shared_ptr<Node>> deferred_release_pool_;
     mutable std::vector<RenderTarget*> render_targets_buffer_;
-    mutable std::vector<PopupMenu*> popup_menus_buffer_;
+    mutable std::vector<Node*> overlay_nodes_buffer_;
 };
 
 } // namespace vecgui

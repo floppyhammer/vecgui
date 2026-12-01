@@ -25,6 +25,10 @@ class TabBar : public NodeUi {
 public:
     TabBar();
 
+    bool is_container() const override {
+        return true;
+    }
+
     void update(double dt) override;
     void after_update(double dt) override;
     void adjust_layout() override;

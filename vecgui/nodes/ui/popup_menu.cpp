@@ -46,7 +46,7 @@ void PopupMenu::draw() {
 
     auto theme_bg = theme_override_bg.value_or(default_theme->popup_menu.styles["background"]);
 
-    vector_server->draw_style_box(theme_bg, get_global_position(), size);
+    vector_server->draw_style_box(theme_bg, get_global_transform(), size);
 
     for (const auto &item : items_) {
         item->theme_override_normal = default_theme->popup_menu.styles["item_normal"];
@@ -58,22 +58,29 @@ void PopupMenu::input(InputEvent &event) {
         return;
     }
 
-    auto global_position = get_global_position();
-
-    // If a popup menu is shown, it captures mouse events anyway.
-    bool consume_flag = true;
+    bool consume_flag = false;
 
     if (event.type == InputEventType::MouseButton) {
-        auto args = event.args.mouse_button;
+        const auto &args = event.args.mouse_button;
 
-        // Hide menu.
-        if (!RectF(global_position, global_position + size).contains_point(args.position)) {
+        // Hide menu when clicking outside.
+        if (args.pressed && !has_point(args.position)) {
+            consume_flag = true;
+            set_visibility(false);
+        }
+    } else if (event.type == InputEventType::Key && !event.consumed) {
+        const auto &key_args = event.args.key;
+        if (key_args.pressed && key_args.key == KeyCode::Escape) {
             consume_flag = true;
             set_visibility(false);
         }
     }
 
     NodeUi::input(event);
+
+    if (consume_flag) {
+        event.consumed = true;
+    }
 }
 
 void PopupMenu::adjust_layout() {

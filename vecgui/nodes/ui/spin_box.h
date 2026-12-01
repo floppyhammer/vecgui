@@ -59,7 +59,7 @@ protected:
 
     float step = 0.1;
 
-    bool focused = false;
+    float last_drag_local_x_ = 0.0f;
 
     std::shared_ptr<HBoxContainer> container_h;
     std::shared_ptr<VBoxContainer> container_v;
@@ -69,6 +69,8 @@ protected:
     std::optional<StyleBox> theme_normal, theme_focused;
 
 protected:
+    void on_focus_gained() override;
+
     void when_focused();
 
     void when_value_changed();

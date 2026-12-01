@@ -8,6 +8,7 @@
 #include "resources/default_resource.h"
 #include "scene_tree.h"
 #include "servers/engine.h"
+#include "servers/focus_manager.h"
 #include "servers/input_server.h"
 #include "servers/render_server.h"
 #include "servers/text_server.h"
@@ -57,6 +58,7 @@ private:
     std::unique_ptr<RenderContext> render_context;
     std::unique_ptr<DefaultResource> default_resource;
     std::unique_ptr<TranslationServer> translation_server;
+    std::unique_ptr<FocusManager> focus_manager;
 
     GuiContext context;
 };

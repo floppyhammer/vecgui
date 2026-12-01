@@ -10,6 +10,7 @@ namespace vecgui {
 
 Button::Button() {
     type = NodeType::Button;
+    focus_mode = FocusMode::All;
 
     // Don't add the label as a child since it's not a normal node but part of the button.
     label = std::make_shared<Label>();
@@ -61,75 +62,104 @@ void Button::calc_minimum_size() {
 }
 
 void Button::input(InputEvent &event) {
-    auto global_position = get_global_position();
-
-    bool consume_flag = false;
-
-    auto global_rect = RectF(global_position, global_position + size);
+    bool key_consumed = false;
 
     if (!disabled_) {
         if (event.type == InputEventType::MouseMotion) {
-            auto args = event.args.mouse_motion;
+            const auto &args = event.args.mouse_motion;
 
-            if (!event.consumed) {
-            } else {
-                if (global_rect.contains_point(args.position)) {
-                    consume_flag = true;
-                } else {
-                    pressed_position.reset();
+            if (event.consumed || !has_point(args.position)) {
+                pressed_by_mouse_ = false;
+                pressed_position.reset();
+                if (!pressed_by_key_ && !toggle_mode) {
+                    pressed = false;
                 }
             }
         }
 
         if (event.type == InputEventType::MouseButton && event.args.mouse_button.button == 0) {
-            const auto args = event.args.mouse_button;
+            const auto &args = event.args.mouse_button;
+            const bool inside = has_point(args.position);
 
-            if (!event.consumed) {
-                if (global_rect.contains_point(args.position)) {
-                    // Mouse button pressed
-                    if (args.pressed) {
-                        pressed_position = args.position;
-                        pressed = true;
-                        notify_pressed();
-                    }
-                    // Mouse button released
-                    else {
-                        // Pressed and released on the same button
-                        if (pressed_position.has_value() && global_rect.contains_point(pressed_position.value())) {
-                            if (toggle_mode) {
-                                if (group) {
-                                    // Let group handle this event.
-                                    group->notify_toggled(this);
-                                } else {
-                                    toggled = !toggled;
-                                    notify_toggled(toggled);
-                                }
-                            } else {
-                                notify_triggered();
-                            }
-                        }
-
-                        pressed = false;
-                        notify_released();
-                    }
-
-                    consume_flag = true;
+            if (!event.consumed && inside) {
+                if (args.pressed) {
+                    pressed_position = args.position;
+                    pressed_by_mouse_ = true;
+                    pressed = true;
+                    notify_pressed();
                 } else {
-                    pressed_position = {};
+                    if (pressed_by_mouse_) {
+                        if (toggle_mode) {
+                            if (group) {
+                                group->notify_toggled(this);
+                            } else {
+                                toggled = !toggled;
+                                notify_toggled(toggled);
+                            }
+                        } else {
+                            notify_triggered();
+                        }
+                    }
+
+                    pressed_by_mouse_ = false;
+                    if (!pressed_by_key_) {
+                        pressed = false;
+                    }
+                    notify_released();
                 }
+            } else if (args.pressed) {
+                pressed_by_mouse_ = false;
+                pressed_position.reset();
             }
 
             if (!args.pressed) {
-                if (!toggle_mode) {
+                pressed_by_mouse_ = false;
+                pressed_position.reset();
+                if (!toggle_mode && !pressed_by_key_) {
                     pressed = false;
                 }
+            }
+        }
 
-                pressed_position = {};
+        if (event.type == InputEventType::Key && has_focus() && !event.consumed) {
+            const auto &key_args = event.args.key;
+            if (key_args.key == KeyCode::Enter || key_args.key == KeyCode::Space) {
+                if (key_args.pressed && !key_args.repeated) {
+                    pressed_by_key_ = true;
+                    pressed = true;
+                    notify_pressed();
+                    key_consumed = true;
+                } else if (!key_args.pressed && !key_args.repeated) {
+                    if (pressed_by_key_) {
+                        pressed_by_key_ = false;
+                        if (toggle_mode) {
+                            if (group) {
+                                group->notify_toggled(this);
+                            } else {
+                                toggled = !toggled;
+                                notify_toggled(toggled);
+                            }
+                        } else {
+                            notify_triggered();
+                        }
+                        if (!pressed_by_mouse_ && !toggle_mode) {
+                            pressed = false;
+                        }
+                        notify_released();
+                    }
+                    key_consumed = true;
+                } else if (key_args.repeated) {
+                    key_consumed = true;
+                }
             }
         }
     }
 
     NodeUi::input(event);
+
+    if (key_consumed) {
+        event.consumed = true;
+    }
 }
 
 void Button::draw() {
@@ -146,11 +176,16 @@ void Button::draw() {
     auto theme_normal = theme_override_normal.value_or(default_theme->button.styles["normal"]);
     auto theme_hovered = theme_override_hovered.value_or(default_theme->button.styles["hovered"]);
     auto theme_pressed = theme_override_pressed.value_or(default_theme->button.styles["pressed"]);
+    StyleBox default_focused = theme_normal;
+    if (default_theme->button.styles.count("focused") > 0) {
+        default_focused = default_theme->button.styles["focused"];
+    } else {
+        default_focused.border_color = default_theme->accent_color;
+    }
+    auto theme_focused = theme_override_focused.value_or(default_focused);
     auto theme_disabled = theme_override_disabled.value_or(default_theme->button.styles["disabled"]);
 
     auto vector_server = context->vector_server;
-
-    auto global_position = get_global_position();
 
     icon_rect->set_texture(icon_normal_);
 
@@ -177,6 +212,14 @@ void Button::draw() {
         if (hovered) {
             active_style_box = theme_hovered;
         }
+        if (has_focus()) {
+            if (hovered && !theme_override_focused.has_value()) {
+                active_style_box.border_color = theme_focused.border_color;
+                active_style_box.border_width = std::max(active_style_box.border_width, theme_focused.border_width);
+            } else {
+                active_style_box = theme_focused;
+            }
+        }
         if (pressed) {
             active_style_box = theme_pressed;
         }
@@ -192,7 +235,7 @@ void Button::draw() {
         active_style_box.bg_color = ColorU(active_style_box.bg_color.to_f32() * modulate.to_f32());
         active_style_box.border_color = ColorU(active_style_box.border_color.to_f32() * modulate.to_f32());
 
-        vector_server->draw_style_box(active_style_box, global_position, size);
+        vector_server->draw_style_box(active_style_box, get_global_transform(), size);
     }
 
     NodeUi::draw();
@@ -302,8 +345,46 @@ void Button::set_toggled(bool p_toggled) {
     toggled = p_toggled;
 }
 
+void Button::set_disabled(bool disabled) {
+    if (disabled_ == disabled) {
+        return;
+    }
+
+    disabled_ = disabled;
+    if (disabled_) {
+        pressed = false;
+        pressed_by_mouse_ = false;
+        pressed_by_key_ = false;
+        pressed_position.reset();
+        release_focus();
+    }
+}
+
+bool Button::can_grab_focus() const {
+    return !disabled_ && NodeUi::can_grab_focus();
+}
+
+void Button::on_focus_lost() {
+    pressed_by_key_ = false;
+    if (!pressed_by_mouse_ && !toggle_mode) {
+        pressed = false;
+    }
+}
+
 void Button::trigger() {
-    notify_triggered();
+    if (disabled_) {
+        return;
+    }
+    if (toggle_mode) {
+        if (group) {
+            group->notify_toggled(this);
+        } else {
+            toggled = !toggled;
+            notify_toggled(toggled);
+        }
+    } else {
+        notify_triggered();
+    }
 }
 
 void Button::on_ready() {

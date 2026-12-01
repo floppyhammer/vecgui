@@ -37,6 +37,14 @@ public:
 
     void set_integer_mode(bool enabled);
 
+    void set_disabled(bool disabled);
+
+    bool is_disabled() const {
+        return disabled_;
+    }
+
+    bool can_grab_focus() const override;
+
     /// Signals.
     Signal<float> on_value_changed;
 

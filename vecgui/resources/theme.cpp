@@ -38,6 +38,12 @@ std::shared_ptr<Theme> Theme::default_dark() {
 
         {
             auto style_box = style_box_normal;
+            style_box.border_color = theme->accent_color;
+            theme->button.styles["focused"] = style_box;
+        }
+
+        {
+            auto style_box = style_box_normal;
             style_box.bg_color = ColorU(32, 32, 32, 100);
             style_box.border_width = 0;
             style_box.corner_radius = 0;
@@ -209,6 +215,12 @@ std::shared_ptr<Theme> Theme::default_light() {
         style_box.bg_color = ColorU(210, 210, 210, 255);
         style_box.border_color = theme->accent_color;
         theme->button.styles["pressed"] = style_box;
+    }
+
+    {
+        auto style_box = style_box_normal;
+        style_box.border_color = theme->accent_color;
+        theme->button.styles["focused"] = style_box;
     }
 
     {

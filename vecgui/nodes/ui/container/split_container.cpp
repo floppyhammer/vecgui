@@ -106,21 +106,21 @@ void SplitContainer::update(const double dt) {
 }
 
 void SplitContainer::input(InputEvent &event) {
-    const auto global_position = get_global_position();
-
     bool consume_flag = false;
 
     if (splitting_enabled_) {
         float grabber_left_edge_pos = size.x - split_to_right_length - grabber_size_ * 0.5f;
+        RectF grabber_local_rect(Vec2F(grabber_left_edge_pos, 0.0f),
+                                 Vec2F(grabber_left_edge_pos + grabber_size_, size.y));
 
         if (event.type == InputEventType::MouseMotion) {
-            auto args = event.args.mouse_motion;
+            const auto &args = event.args.mouse_motion;
+            Vec2F local_pos;
+            const bool valid_local = try_to_local(args.position, local_pos);
 
             auto context = get_context();
             if (!event.consumed && context) {
-                if (RectF(global_position + Vec2F(grabber_left_edge_pos, 0),
-                          global_position + Vec2F(grabber_left_edge_pos, 0) + Vec2F(grabber_size_, size.y))
-                        .contains_point(args.position)) {
+                if (valid_local && grabber_local_rect.contains_point(local_pos)) {
                     cursor_in_ = true;
                     context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::ResizeH);
                 } else {
@@ -136,14 +136,14 @@ void SplitContainer::input(InputEvent &event) {
                 cursor_in_ = false;
             }
 
-            if (grabber_pressed_pos_.has_value()) {
+            if (grabber_pressed_pos_.has_value() && valid_local) {
                 split_to_right_length =
-                    size.x - (args.position.x - global_position.x - grabber_pressed_offset.x + grabber_size_ * 0.5f);
+                    size.x - (local_pos.x - grabber_pressed_offset.x + grabber_size_ * 0.5f);
             }
         }
 
         if (event.type == InputEventType::MouseButton) {
-            const auto args = event.args.mouse_button;
+            const auto &args = event.args.mouse_button;
 
             if (!args.pressed) {
                 if (grabber_pressed_pos_.has_value()) {
@@ -151,17 +151,13 @@ void SplitContainer::input(InputEvent &event) {
                 }
             }
 
-            // Consumed by other UI nodes.
-            if (!event.consumed) {
-                if (args.pressed) {
-                    if (RectF(global_position + Vec2F(grabber_left_edge_pos, 0),
-                              global_position + Vec2F(grabber_left_edge_pos, 0) + Vec2F(grabber_size_, size.y))
-                            .contains_point(args.position)) {
-                        grabber_pressed_pos_ = args.position;
-                        grabber_pressed_offset = args.position - global_position - Vec2F(grabber_left_edge_pos, 0);
-                    }
+            if (!event.consumed && args.pressed) {
+                Vec2F local_pos;
+                if (try_to_local(args.position, local_pos) && grabber_local_rect.contains_point(local_pos)) {
+                    grabber_pressed_pos_ = args.position;
+                    grabber_pressed_offset = local_pos - Vec2F(grabber_left_edge_pos, 0.0f);
+                    consume_flag = true;
                 }
-                consume_flag = true;
             }
         }
     }

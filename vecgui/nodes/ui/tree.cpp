@@ -11,6 +11,7 @@ namespace vecgui {
 
 Tree::Tree() {
     type = NodeType::Tree;
+    focus_mode = FocusMode::All;
 
     auto panel = StyleBox();
     panel.bg_color = ColorU(0, 0, 0, 0);
@@ -36,8 +37,9 @@ void Tree::draw() {
 
     auto vector_server = context->vector_server;
 
-    if (theme_bg.has_value()) {
-        vector_server->draw_style_box(theme_bg.value(), get_global_position(), size);
+    const auto &active_bg = has_focus() ? theme_bg_focused : theme_bg;
+    if (active_bg.has_value()) {
+        vector_server->draw_style_box(active_bg.value(), get_global_transform(), size);
     }
 
     float offset_y = 0;
@@ -115,6 +117,7 @@ TreeItem::TreeItem(GuiContext *context) {
     }
 
     collapse_button = std::make_shared<Button>();
+    collapse_button->set_focus_mode(FocusMode::Click);
     collapse_button->set_icon_normal(expanded_tex);
     collapse_button->set_text("");
     collapse_button->set_icon_expand(true);
@@ -321,14 +324,19 @@ void TreeItem::propagate_calc_minimum_size(float folding_width,
 }
 
 void TreeItem::input(InputEvent &event, Vec2F global_position) {
+    if (tree == nullptr) {
+        return;
+    }
+
     float item_height = container->get_effective_minimum_size().y;
-    auto item_global_rect = (RectF(0, position.y, tree->get_size().x, position.y + item_height) + global_position);
+    RectF item_local_rect(0.0f, position.y, tree->get_size().x, position.y + item_height);
 
     if (event.type == InputEventType::MouseButton) {
-        auto button_event = event.args.mouse_button;
+        const auto &button_event = event.args.mouse_button;
 
         if (!event.consumed && button_event.pressed) {
-            if (item_global_rect.contains_point(button_event.position)) {
+            Vec2F local_pos;
+            if (tree->try_to_local(button_event.position, local_pos) && item_local_rect.contains_point(local_pos)) {
                 selected = true;
                 tree->selected_item = this;
                 Logger::verbose("Item selected: " + label->get_text(), "vecgui");

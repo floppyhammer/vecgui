@@ -25,6 +25,7 @@ std::string keep_numbers(const std::string &src) {
 
 TextEdit::TextEdit() {
     type = NodeType::TextEdit;
+    focus_mode = FocusMode::All;
 
     label = std::make_shared<Label>();
     label->set_horizontal_alignment(Alignment::Begin);
@@ -80,18 +81,14 @@ void TextEdit::input(InputEvent &event) {
 
     int32_t codepoint_count = label->get_text_u32().size();
 
-    auto global_position = get_global_position();
-
-    auto active_rect = RectF(global_position, global_position + size);
-
     switch (event.type) {
         case InputEventType::MouseButton: {
             auto args = event.args.mouse_button;
 
-            if (!event.consumed && active_rect.contains_point(args.position)) {
+            if (!event.consumed && has_point(args.position)) {
                 if (args.pressed) {
-                    // Decide which codepoint the caret is at.
-                    auto local_mouse_pos_to_label = args.position - label->get_global_position() - label->get_alignment_shift();
+                    // Decide which codepoint the caret is at in label's local space.
+                    auto local_mouse_pos_to_label = label->to_local(args.position) - label->get_alignment_shift();
                     current_caret_index = calculate_caret_index(local_mouse_pos_to_label);
                     selection_start_index = current_caret_index;
 
@@ -109,12 +106,12 @@ void TextEdit::input(InputEvent &event) {
         case InputEventType::MouseMotion: {
             auto args = event.args.mouse_motion;
 
-            if (active_rect.contains_point(args.position)) {
+            if (has_point(args.position)) {
                 consume_flag = true;
             }
 
             if (is_pressed_inside) {
-                auto local_mouse_pos_to_label = args.position - label->get_global_position() - label->get_alignment_shift();
+                auto local_mouse_pos_to_label = label->to_local(args.position) - label->get_alignment_shift();
                 current_caret_index = calculate_caret_index(local_mouse_pos_to_label);
                 caret_blink_timer = 0;
 
@@ -124,7 +121,7 @@ void TextEdit::input(InputEvent &event) {
             }
         } break;
         case InputEventType::Text: {
-            if (!focused) {
+            if (!has_focus() || event.consumed) {
                 break;
             }
 
@@ -134,7 +131,7 @@ void TextEdit::input(InputEvent &event) {
                 }
 
                 if (numbers_only) {
-                    if (event.args.text.codepoint < 48 || event.args.text.codepoint >= 57) {
+                    if (event.args.text.codepoint < 48 || event.args.text.codepoint > 57) {
                         break;
                     }
                 }
@@ -149,6 +146,10 @@ void TextEdit::input(InputEvent &event) {
             consume_flag = true;
         } break;
         case InputEventType::Key: {
+            if (!has_focus() || event.consumed) {
+                break;
+            }
+
             auto key_args = event.args.key;
 
             if (key_args.key == KeyCode::Backspace) {
@@ -167,6 +168,7 @@ void TextEdit::input(InputEvent &event) {
                     }
                     caret_blink_timer = 0;
                 }
+                consume_flag = true;
             }
 
             if (key_args.key == KeyCode::Delete) {
@@ -182,6 +184,7 @@ void TextEdit::input(InputEvent &event) {
                     }
                     caret_blink_timer = 0;
                 }
+                consume_flag = true;
             }
 
             if (key_args.pressed || key_args.repeated) {
@@ -195,6 +198,7 @@ void TextEdit::input(InputEvent &event) {
                     }
 
                     caret_blink_timer = 0;
+                    consume_flag = true;
                 } else if (key_args.key == KeyCode::Right) {
                     if (current_caret_index != selection_start_index) {
                         current_caret_index = std::max(selection_start_index, current_caret_index);
@@ -205,16 +209,20 @@ void TextEdit::input(InputEvent &event) {
                     }
 
                     caret_blink_timer = 0;
+                    consume_flag = true;
                 }
 
-                if (key_args.key == KeyCode::C && input_server->is_key_pressed(KeyCode::LeftControl)) {
+                const bool ctrl_held = key_args.ctrl || input_server->is_ctrl_pressed();
+
+                if (key_args.key == KeyCode::C && ctrl_held) {
                     auto start_index = std::min(selection_start_index, current_caret_index);
                     auto count = std::abs((int)selection_start_index - (int)current_caret_index);
                     std::string selected_text = label->get_sub_text(start_index, count);
                     input_server->set_clipboard(selected_text.c_str());
+                    consume_flag = true;
                 }
 
-                if (key_args.key == KeyCode::V && input_server->is_key_pressed(KeyCode::LeftControl)) {
+                if (key_args.key == KeyCode::V && ctrl_held) {
                     if (selection_start_index != current_caret_index) {
                         delete_selection();
                     }
@@ -229,14 +237,16 @@ void TextEdit::input(InputEvent &event) {
                     label->insert_text(current_caret_index, clipboard_text);
                     current_caret_index += clipboard_text_u32.size();
                     selection_start_index = current_caret_index;
+                    consume_flag = true;
                 }
 
-                if (key_args.key == KeyCode::X && input_server->is_key_pressed(KeyCode::LeftControl)) {
+                if (key_args.key == KeyCode::X && ctrl_held) {
                     auto start_index = std::min(selection_start_index, current_caret_index);
                     auto count = std::abs((int)selection_start_index - (int)current_caret_index);
                     std::string selected_text = label->get_sub_text(start_index, count);
                     input_server->set_clipboard(selected_text.c_str());
                     delete_selection();
+                    consume_flag = true;
                 }
             }
         } break;
@@ -265,7 +275,8 @@ void TextEdit::draw() {
 
     auto vector_server = context->vector_server;
 
-    auto global_position = get_global_position();
+    auto global_transform = get_global_transform();
+    auto label_transform = label->get_global_transform();
 
     auto default_theme = context->default_resource->get_default_theme();
 
@@ -277,21 +288,21 @@ void TextEdit::draw() {
     // Draw bg.
     {
         std::optional<StyleBox> active_style_box;
-        active_style_box = focused ? theme_focused : theme_normal;
+        active_style_box = has_focus() ? theme_focused : theme_normal;
 
         if (active_style_box.has_value()) {
-            vector_server->draw_style_box(active_style_box.value(), global_position, size);
+            vector_server->draw_style_box(active_style_box.value(), global_transform, size);
         }
     }
 
     // Draw selection box.
-    if (focused) {
+    if (has_focus()) {
         if (selection_start_index != current_caret_index) {
             auto start = calculate_caret_position(std::min(current_caret_index, selection_start_index));
             auto end = calculate_caret_position(std::max(current_caret_index, selection_start_index));
-            auto box_position = label->get_global_position() + start;
+            auto box_xform = label_transform * Transform2::from_translation(start);
             auto box_size = Vec2F(0, (float)label->get_font_size()) + (end - start);
-            vector_server->draw_style_box(theme_selection, box_position, box_size);
+            vector_server->draw_style_box(theme_selection, box_xform, box_size);
         }
     }
 
@@ -299,13 +310,13 @@ void TextEdit::draw() {
     label->draw();
 
     // Draw blinking caret.
-    if (focused && editable) {
+    if (has_focus() && editable) {
         theme_caret.color.a_ = 255.0f * std::ceil(std::sin(caret_blink_timer * 5.0f));
 
         auto caret_pos = calculate_caret_position(current_caret_index);
-        auto start = label->get_global_position() + caret_pos + Vec2F(0, 3);
+        auto start = caret_pos + Vec2F(0, 3);
         auto end = start + Vec2F(0, label->get_font_size() - 6);
-        vector_server->draw_style_line(theme_caret, start, end);
+        vector_server->draw_style_line(theme_caret, label_transform, start, end);
     }
 
     NodeUi::draw();
@@ -355,12 +366,8 @@ Vec2F TextEdit::calculate_caret_position(int32_t target_caret_index) {
     return {alignment_shift.x + x, alignment_shift.y};
 }
 
-void TextEdit::grab_focus() {
-    focused = true;
-}
-
-void TextEdit::release_focus() {
-    focused = false;
+void TextEdit::on_focus_gained() {
+    caret_blink_timer = 0;
 }
 
 void TextEdit::set_editable(bool new_value) {

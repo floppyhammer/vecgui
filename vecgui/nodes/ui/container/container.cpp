@@ -57,9 +57,7 @@ void Container::draw() {
         }
         auto vector_server = context->vector_server;
 
-        auto global_position = get_global_position();
-
-        vector_server->draw_style_box(theme_override_bg.value(), global_position, size);
+        vector_server->draw_style_box(theme_override_bg.value(), get_global_transform(), size);
     }
 }
 

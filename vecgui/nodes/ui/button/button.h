@@ -63,9 +63,13 @@ public:
         toggled = new_toggled;
     }
 
-    void set_disabled(bool disabled) {
-        disabled_ = disabled;
+    void set_disabled(bool disabled);
+
+    bool is_disabled() const {
+        return disabled_;
     }
+
+    bool can_grab_focus() const override;
 
     void set_pressed_style_to_toggled(bool value) {
         use_pressed_style_box_for_toggled = value;
@@ -84,10 +88,15 @@ public:
     std::optional<StyleBox> theme_override_normal;
     std::optional<StyleBox> theme_override_hovered;
     std::optional<StyleBox> theme_override_pressed;
+    std::optional<StyleBox> theme_override_focused;
     std::optional<StyleBox> theme_override_disabled;
 
 protected:
+    void on_focus_lost() override;
+
     bool pressed = false;
+    bool pressed_by_mouse_ = false;
+    bool pressed_by_key_ = false;
     std::optional<Vec2F> pressed_position;
     bool hovered = false;
 

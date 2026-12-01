@@ -9,6 +9,7 @@ class InputServer;
 class RenderContext;
 class TranslationServer;
 class DefaultResource;
+class FocusManager;
 
 /// Container for all core services, providing explicit dependency injection.
 struct GuiContext {
@@ -19,6 +20,7 @@ struct GuiContext {
     RenderContext* render_context = nullptr;
     TranslationServer* translation_server = nullptr;
     DefaultResource* default_resource = nullptr;
+    FocusManager* focus_manager = nullptr;
 };
 
 } // namespace vecgui

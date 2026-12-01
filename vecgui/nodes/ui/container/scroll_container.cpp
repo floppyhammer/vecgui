@@ -72,10 +72,6 @@ void ScrollContainer::calc_minimum_size() {
 }
 
 void ScrollContainer::input(InputEvent &event) {
-    auto global_position = get_global_position();
-
-    auto active_rect = RectF(global_position, global_position + size);
-
     // Handle mouse input propagation.
     bool consume_flag = false;
 
@@ -84,12 +80,12 @@ void ScrollContainer::input(InputEvent &event) {
             float delta = event.args.mouse_scroll.y_delta;
 
             auto context = get_context();
-            if (context && active_rect.contains_point(context->input_server->cursor_position)) {
+            if (context && has_point(context->input_server->cursor_position)) {
                 if (!event.consumed) {
                     if (hscroll_enabled && !vscroll_enabled) {
                         hscroll -= delta * scroll_speed;
                     } else {
-                        if (context->input_server->is_key_pressed(KeyCode::LeftShift)) {
+                        if (context->input_server->is_shift_pressed()) {
                             hscroll -= delta * scroll_speed;
                         } else {
                             vscroll -= delta * scroll_speed;
@@ -105,15 +101,15 @@ void ScrollContainer::input(InputEvent &event) {
         } break;
         case InputEventType::MouseButton: {
             if (event.args.mouse_button.button == 0) {
-                const auto args = event.args.mouse_button;
+                const auto &args = event.args.mouse_button;
                 if (args.pressed) {
-                    if (!event.consumed) {
-                        if (active_rect.contains_point(args.position)) {
-                            pressed_mouse_position = args.position;
-                            prev_hscroll = hscroll;
-                            prev_vscroll = vscroll;
+                    if (!event.consumed && has_point(args.position)) {
+                        pressed_mouse_position = to_local(args.position);
+                        prev_hscroll = hscroll;
+                        prev_vscroll = vscroll;
+                        if (mouse_filter == MouseFilter::Stop) {
+                            consume_flag = true;
                         }
-                        consume_flag = true;
                     }
                 } else {
                     if (max_movement.length() > 1) {
@@ -123,18 +119,21 @@ void ScrollContainer::input(InputEvent &event) {
 
                     pressed_mouse_position.reset();
                     prev_hscroll.reset();
-                    prev_hscroll.reset();
+                    prev_vscroll.reset();
                 }
             }
         } break;
         case InputEventType::MouseMotion: {
-            const auto args = event.args.mouse_motion;
+            const auto &args = event.args.mouse_motion;
 
             max_movement = args.relative;
 
             if (pressed_mouse_position.has_value()) {
-                hscroll = prev_hscroll.value() - (args.position.x - pressed_mouse_position.value().x);
-                vscroll = prev_vscroll.value() - (args.position.y - pressed_mouse_position.value().y);
+                Vec2F local_pos;
+                if (try_to_local(args.position, local_pos)) {
+                    hscroll = prev_hscroll.value() - (local_pos.x - pressed_mouse_position.value().x);
+                    vscroll = prev_vscroll.value() - (local_pos.y - pressed_mouse_position.value().y);
+                }
             }
         } break;
         default:
@@ -142,6 +141,10 @@ void ScrollContainer::input(InputEvent &event) {
     }
 
     NodeUi::input(event);
+
+    if (consume_flag) {
+        event.consumed = true;
+    }
 }
 
 void ScrollContainer::update(double dt) {

@@ -274,6 +274,12 @@ void Node::set_visibility(bool visible) {
 
     visible_ = visible;
 
+    if (!visible_ && tree_ != nullptr) {
+        if (auto *fm = tree_->get_focus_manager()) {
+            fm->validate_focus();
+        }
+    }
+
     if (this->is_ui_node()) {
         static_cast<NodeUi *>(this)->queue_relayout();
     }
@@ -345,6 +351,10 @@ GuiContext *Node::get_context() const {
 void Node::set_tree_recursive(SceneTree *tree) {
     if (tree_ == tree) {
         return;
+    }
+
+    if (tree == nullptr && this->is_ui_node()) {
+        static_cast<NodeUi *>(this)->release_focus();
     }
 
     tree_ = tree;
