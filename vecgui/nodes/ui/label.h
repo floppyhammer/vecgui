@@ -81,6 +81,10 @@ public:
 
     const std::vector<Vec2F> &get_glyph_positions() const;
 
+    const std::vector<Line> &get_lines() const {
+        return word_wrap_ ? lines_ : paragraphs_;
+    }
+
     std::shared_ptr<Font> get_font() const;
 
     Vec2F get_alignment_shift() const;

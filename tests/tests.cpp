@@ -251,12 +251,102 @@ void test_opacity_propagation() {
     EXPECT_TRUE(near(isolated_panel->get_global_opacity(), 0.75f));
 }
 
+void test_multiline_text_edit_and_tree_signals() {
+    DefaultResource default_res;
+    default_res.set_default_theme(Theme::default_dark());
+    InputServer input_server;
+    FocusManager focus_manager;
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+
+    SceneTree tree(&ctx);
+
+    // Multi-line TextEdit caret line/column & set_text caret reset.
+    auto text_edit = std::make_shared<TextEdit>();
+    text_edit->set_single_line(false);
+    text_edit->set_size({400, 300});
+    tree.get_root()->add_child(text_edit);
+    tree.process(0.016);
+
+    text_edit->set_text("hello\nworld");
+    text_edit->set_caret_index(8); // "wo|rld" -> line 2, col 3
+    uint32_t ln = 0, col = 0;
+    text_edit->get_caret_line_column(ln, col);
+    EXPECT_EQ(ln, 2u);
+    EXPECT_EQ(col, 3u);
+
+    // Switching to shorter text resets caret safely.
+    text_edit->set_text("hi");
+    EXPECT_EQ(text_edit->get_caret_index(), 0u);
+    text_edit->get_caret_line_column(ln, col);
+    EXPECT_EQ(ln, 1u);
+    EXPECT_EQ(col, 1u);
+
+    // Enter and Tab input in focused multi-line TextEdit emits on_text_changed.
+    int changed_count = 0;
+    text_edit->on_text_changed.connect([&] { ++changed_count; });
+    text_edit->grab_focus();
+
+    InputEvent enter_ev{};
+    enter_ev.type = InputEventType::Key;
+    enter_ev.args.key.key = KeyCode::Enter;
+    enter_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(enter_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_EQ(text_edit->get_text(), "\nhi");
+    EXPECT_EQ(changed_count, 1);
+
+    InputEvent tab_ev{};
+    tab_ev.type = InputEventType::Key;
+    tab_ev.args.key.key = KeyCode::Tab;
+    tab_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(tab_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_EQ(text_edit->get_text(), "\n    hi");
+    EXPECT_EQ(changed_count, 2);
+
+    // Tree on_item_selected, on_item_collapsed, and clear_children.
+    auto ui_tree = std::make_shared<Tree>();
+    ui_tree->set_size({240, 200});
+    tree.get_root()->add_child(ui_tree);
+    tree.process(0.016);
+
+    auto root_item = ui_tree->create_item(nullptr, "root");
+    auto child_item = ui_tree->create_item(root_item, "child");
+    EXPECT_EQ(root_item->get_text(), "root");
+    EXPECT_EQ(child_item->get_text(), "child");
+    tree.process(0.016);
+
+    TreeItem *selected_ptr = nullptr;
+    ui_tree->on_item_selected.connect([&](TreeItem *item) { selected_ptr = item; });
+
+    InputEvent click_ev{};
+    click_ev.type = InputEventType::MouseButton;
+    click_ev.args.mouse_button.button = 0;
+    click_ev.args.mouse_button.pressed = true;
+    click_ev.args.mouse_button.position = {100.0f, ui_tree->get_item_height() * 1.5f};
+    input_server.input_queue.push_back(click_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_EQ(selected_ptr, child_item.get());
+
+    root_item->clear_children();
+    EXPECT_EQ(root_item->get_child_count(), 0u);
+}
+
 } // namespace
 
 int main() {
     test_node_ownership_reparent_and_pending();
     test_signal_and_widget_lifetimes();
     test_opacity_propagation();
+    test_multiline_text_edit_and_tree_signals();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

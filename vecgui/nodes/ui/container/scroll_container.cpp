@@ -39,13 +39,11 @@ void ScrollContainer::adjust_layout() {
     for (auto &child : children) {
         if (child->is_ui_node()) {
             auto cast_child = dynamic_cast<NodeUi *>(child.get());
+            auto child_min_size = cast_child->get_effective_minimum_size();
 
-            if (!vscroll_enabled) {
-                cast_child->set_size({cast_child->get_size().x, size.y});
-            }
-            if (!hscroll_enabled) {
-                cast_child->set_size({size.x, cast_child->get_size().y});
-            }
+            float target_w = hscroll_enabled ? std::max(child_min_size.x, size.x) : size.x;
+            float target_h = vscroll_enabled ? std::max(child_min_size.y, size.y) : size.y;
+            cast_child->set_size({target_w, target_h});
         }
     }
 }

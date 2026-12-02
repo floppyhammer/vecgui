@@ -209,6 +209,7 @@ if (VECGUI_BUILD_EXAMPLES)
     add_subdirectory(examples/split_container)
     add_subdirectory(examples/slider)
     add_subdirectory(examples/anchor_flag)
+    add_subdirectory(examples/text_editor)
 endif ()
 
 # Build unit tests.

@@ -66,6 +66,7 @@ void Tree::input(InputEvent &event) {
                     hit->selected = true;
                     selected_item = hit;
                     Logger::verbose("Item selected: " + hit->label->get_text(), "vecgui");
+                    on_item_selected.emit(hit);
                 }
             }
         }
@@ -262,6 +263,7 @@ TreeItem::TreeItem(GuiContext *context) {
         update_collapse_button_state();
 
         if (tree) {
+            tree->on_item_collapsed.emit(this, collapsed);
             tree->sync_item_visibility_recursive(this, visible_in_tree_);
             tree->queue_relayout();
         }
@@ -349,8 +351,42 @@ void TreeItem::set_text(const std::string &text) {
     }
 }
 
+std::string TreeItem::get_text() const {
+    return label ? label->get_text() : "";
+}
+
 void TreeItem::set_icon(const std::shared_ptr<Image> &texture) {
     icon->set_texture(texture);
+    if (tree) {
+        tree->queue_relayout();
+    }
+}
+
+void TreeItem::set_collapsed(bool new_collapsed) {
+    if (collapsed == new_collapsed) {
+        return;
+    }
+    collapsed = new_collapsed;
+    update_collapse_button_state();
+    if (tree) {
+        tree->sync_item_visibility_recursive(this, visible_in_tree_);
+        tree->queue_relayout();
+    }
+}
+
+bool TreeItem::is_collapsed() const {
+    return collapsed;
+}
+
+void TreeItem::clear_children() {
+    for (auto &child : children) {
+        if (child) {
+            child->parent = nullptr;
+            child->detach_from_tree();
+        }
+    }
+    children.clear();
+    update_collapse_button_state();
     if (tree) {
         tree->queue_relayout();
     }

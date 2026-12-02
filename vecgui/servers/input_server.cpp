@@ -200,6 +200,7 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
         key_args.repeated = action == GLFW_REPEAT;
         key_args.shift = (mods & GLFW_MOD_SHIFT) != 0;
         key_args.ctrl = (mods & GLFW_MOD_CONTROL) != 0;
+        key_args.super = (mods & GLFW_MOD_SUPER) != 0;
 
         switch (key) {
             case GLFW_KEY_BACKSPACE: {
@@ -220,6 +221,18 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
             case GLFW_KEY_DOWN: {
                 key_args.key = KeyCode::Down;
             } break;
+            case GLFW_KEY_HOME: {
+                key_args.key = KeyCode::Home;
+            } break;
+            case GLFW_KEY_END: {
+                key_args.key = KeyCode::End;
+            } break;
+            case GLFW_KEY_PAGE_UP: {
+                key_args.key = KeyCode::PageUp;
+            } break;
+            case GLFW_KEY_PAGE_DOWN: {
+                key_args.key = KeyCode::PageDown;
+            } break;
             case GLFW_KEY_LEFT_CONTROL: {
                 key_args.key = KeyCode::LeftControl;
             } break;
@@ -231,6 +244,12 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
             } break;
             case GLFW_KEY_RIGHT_SHIFT: {
                 key_args.key = KeyCode::RightShift;
+            } break;
+            case GLFW_KEY_LEFT_SUPER: {
+                key_args.key = KeyCode::LeftSuper;
+            } break;
+            case GLFW_KEY_RIGHT_SUPER: {
+                key_args.key = KeyCode::RightSuper;
             } break;
             case GLFW_KEY_TAB: {
                 key_args.key = KeyCode::Tab;
@@ -245,8 +264,14 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
             case GLFW_KEY_ESCAPE: {
                 key_args.key = KeyCode::Escape;
             } break;
+            case GLFW_KEY_A: {
+                key_args.key = KeyCode::A;
+            } break;
             case GLFW_KEY_C: {
                 key_args.key = KeyCode::C;
+            } break;
+            case GLFW_KEY_S: {
+                key_args.key = KeyCode::S;
             } break;
             case GLFW_KEY_V: {
                 key_args.key = KeyCode::V;
@@ -256,6 +281,9 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
             } break;
             case GLFW_KEY_R: {
                 key_args.key = KeyCode::R;
+            } break;
+            case GLFW_KEY_Z: {
+                key_args.key = KeyCode::Z;
             } break;
             case GLFW_KEY_F5: {
                 key_args.key = KeyCode::F5;
@@ -376,6 +404,10 @@ bool InputServer::is_shift_pressed() const {
 
 bool InputServer::is_ctrl_pressed() const {
     return is_key_pressed(KeyCode::LeftControl) || is_key_pressed(KeyCode::RightControl);
+}
+
+bool InputServer::is_super_pressed() const {
+    return is_key_pressed(KeyCode::LeftSuper) || is_key_pressed(KeyCode::RightSuper);
 }
 
 void InputServer::set_key_pressed(KeyCode code, bool pressed) {

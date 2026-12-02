@@ -30,19 +30,28 @@ enum class KeyCode {
     RightControl,
     LeftShift,
     RightShift,
+    LeftSuper,
+    RightSuper,
     Tab,
     Enter,
     Space,
     Escape,
+    A,
     C,
+    S,
     V,
     X,
     R,
+    Z,
     Backspace,
     Left,
     Right,
     Up,
     Down,
+    Home,
+    End,
+    PageUp,
+    PageDown,
     Delete,
     F5,
     F10,
@@ -61,6 +70,7 @@ public:
             bool repeated;
             bool shift;
             bool ctrl;
+            bool super;
         } key{};
         struct {
             uint8_t button;
@@ -144,6 +154,8 @@ public:
     bool is_shift_pressed() const;
 
     bool is_ctrl_pressed() const;
+
+    bool is_super_pressed() const;
 
     void set_key_pressed(KeyCode code, bool pressed);
 

@@ -35,7 +35,15 @@ public:
 
     void set_text(const std::string &text);
 
+    std::string get_text() const;
+
     void set_icon(const std::shared_ptr<Image> &image);
+
+    void set_collapsed(bool new_collapsed);
+
+    bool is_collapsed() const;
+
+    void clear_children();
 
     void set_tree(Tree *p_tree);
 
@@ -102,6 +110,10 @@ public:
     void adjust_layout() override;
 
     void sync_item_visibility_recursive(TreeItem *item, bool visible);
+
+    /// Signals.
+    Signal<TreeItem *> on_item_selected;
+    Signal<TreeItem *, bool> on_item_collapsed;
 
 protected:
     void on_ready() override;
