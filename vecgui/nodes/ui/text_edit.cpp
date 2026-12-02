@@ -290,10 +290,12 @@ void TextEdit::draw() {
     auto theme_selection = theme_override_selection.value_or(default_theme->text_edit.styles["selection"]);
 
     const bool effectively_disabled = !is_globally_input_enabled();
-    if (effectively_disabled) {
-        label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
-    } else {
-        label->set_text_style(TextStyle{default_theme->label.colors["text"]});
+    const ColorU target_text_color =
+        effectively_disabled ? default_theme->button.colors["text_disabled"] : default_theme->label.colors["text"];
+    auto text_style = label->get_text_style();
+    if (!std::holds_alternative<ColorU>(text_style.fill) || std::get<ColorU>(text_style.fill) != target_text_color) {
+        text_style.set_fill_color(target_text_color);
+        label->set_text_style(text_style);
     }
 
     // Draw bg.

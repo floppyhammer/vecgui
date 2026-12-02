@@ -66,14 +66,15 @@ void ProgressBar::draw() {
 
     auto vector_server = context->vector_server;
 
-    Vec2F start_pos = get_global_position();
+    const auto global_transform = get_global_transform();
+    Vec2F start_offset{};
 
     switch (fill_mode_) {
         case FillMode::RightToLeft: {
-            start_pos.x += size.x * (1.0f - ratio);
+            start_offset.x += size.x * (1.0f - ratio);
         } break;
         case FillMode::CenterToSide: {
-            start_pos.x += size.x * (1.0f - ratio) * 0.5f;
+            start_offset.x += size.x * (1.0f - ratio) * 0.5f;
         } break;
         case FillMode::LeftToRight:
         default: {
@@ -81,15 +82,17 @@ void ProgressBar::draw() {
     }
 
     if (theme_bg.has_value()) {
-        vector_server->draw_style_box(theme_bg.value(), get_global_position(), size);
+        vector_server->draw_style_box(theme_bg.value(), global_transform, size);
     }
 
     if (theme_progress.has_value()) {
-        vector_server->draw_style_box(theme_progress.value(), start_pos, {size.x * ratio, size.y});
+        vector_server->draw_style_box(theme_progress.value(),
+                                      global_transform * Transform2::from_translation(start_offset),
+                                      {size.x * ratio, size.y});
     }
 
     if (theme_fg.has_value()) {
-        vector_server->draw_style_box(theme_fg.value(), get_global_position(), size);
+        vector_server->draw_style_box(theme_fg.value(), global_transform, size);
     }
 }
 

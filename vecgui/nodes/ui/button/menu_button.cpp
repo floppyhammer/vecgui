@@ -22,7 +22,7 @@ MenuButton::MenuButton() {
         if (menu->get_item_count() == 0) {
             return;
         }
-        auto global_pos = get_global_position();
+        auto global_pos = get_global_transform().get_position();
         menu->set_popup_position(global_pos, size.y);
         menu->set_custom_minimum_size({size.x, 0});
         menu->set_visibility(true);

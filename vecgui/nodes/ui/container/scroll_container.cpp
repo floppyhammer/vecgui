@@ -217,39 +217,43 @@ void ScrollContainer::draw_scroll_bar() {
     }
     auto vector_server = context->vector_server;
 
-    auto global_pos = get_global_position();
+    const auto global_transform = get_global_transform();
     auto size = get_size();
 
     float bar_width = 4.0;
 
     // Vertical.
     if (content_size.y > size.y) {
-        auto scroll_bar_pos = Vec2F(size.x - bar_width, 0) + global_pos;
+        auto scroll_bar_pos = Vec2F(size.x - bar_width, 0);
         auto scroll_bar_size = Vec2F(bar_width, size.y);
 
-        vector_server->draw_style_box(theme_scroll_bar, scroll_bar_pos, scroll_bar_size);
+        vector_server->draw_style_box(
+            theme_scroll_bar, global_transform * Transform2::from_translation(scroll_bar_pos), scroll_bar_size);
 
         auto grabber_length = size.y / content_size.y * size.y;
 
-        auto grabber_pos = Vec2F(size.x - bar_width, size.y / content_size.y * vscroll) + global_pos;
+        auto grabber_pos = Vec2F(size.x - bar_width, size.y / content_size.y * vscroll);
         auto grabber_size = Vec2F(bar_width, grabber_length);
 
-        vector_server->draw_style_box(theme_scroll_grabber, grabber_pos, grabber_size);
+        vector_server->draw_style_box(
+            theme_scroll_grabber, global_transform * Transform2::from_translation(grabber_pos), grabber_size);
     }
 
     // Horizontal.
     if (content_size.x > size.x) {
-        auto scroll_bar_pos = Vec2F(0, size.y - bar_width) + global_pos;
+        auto scroll_bar_pos = Vec2F(0, size.y - bar_width);
         auto scroll_bar_size = Vec2F(size.x, bar_width);
 
-        vector_server->draw_style_box(theme_scroll_bar, scroll_bar_pos, scroll_bar_size);
+        vector_server->draw_style_box(
+            theme_scroll_bar, global_transform * Transform2::from_translation(scroll_bar_pos), scroll_bar_size);
 
         auto grabber_length = size.x / content_size.x * size.x;
 
-        auto grabber_pos = Vec2F(size.x / content_size.x * hscroll, size.y - bar_width) + global_pos;
+        auto grabber_pos = Vec2F(size.x / content_size.x * hscroll, size.y - bar_width);
         auto grabber_size = Vec2F(grabber_length, bar_width);
 
-        vector_server->draw_style_box(theme_scroll_grabber, grabber_pos, grabber_size);
+        vector_server->draw_style_box(
+            theme_scroll_grabber, global_transform * Transform2::from_translation(grabber_pos), grabber_size);
     }
 }
 
@@ -290,20 +294,29 @@ void ScrollContainer::set_size(Vec2F new_size) {
 }
 
 void ScrollContainer::pre_draw_children() {
+    temp_draw_data.pushed = false;
+
     if (!visible_) {
         return;
     }
 
-    if (get_size().is_any_zero()) {
+    if (size.x <= 0.0f || size.y <= 0.0f) {
         return;
     }
-
-    float dpi_scale = tree_ ? tree_->get_dpi_scale() : 1.0f;
 
     auto context = get_context();
     if (!context) {
         return;
     }
+
+    const auto global_transform = get_global_transform();
+    const float det =
+        global_transform.m11() * global_transform.m22() - global_transform.m21() * global_transform.m12();
+    if (std::abs(det) <= 1e-6f) {
+        return;
+    }
+
+    float dpi_scale = tree_ ? tree_->get_dpi_scale() : 1.0f;
 
 #ifdef VECGUI_USE_WINDOW
     auto window_builder = context->render_context->get_window_builder();
@@ -312,31 +325,33 @@ void ScrollContainer::pre_draw_children() {
     }
 #endif
 
-    auto global_pos = get_global_position();
-
-    auto size = get_size() * dpi_scale;
+    const auto rt_size = (size * dpi_scale).to_i32();
+    if (rt_size.x <= 0 || rt_size.y <= 0) {
+        return;
+    }
 
     auto vector_server = context->vector_server;
-
     auto canvas = vector_server->get_canvas();
+    if (!canvas) {
+        return;
+    }
 
     // Use a RenderTarget to achieve content clip, instead of using a clip path.
-    Pathfinder::RenderTargetDesc render_target_desc = {size.to_i32(), "ScrollContainer render target"};
+    Pathfinder::RenderTargetDesc render_target_desc = {rt_size, "ScrollContainer render target"};
 
     // Draw all children onto the temporary render target.
     temp_draw_data.render_target_id = canvas->get_scene()->push_render_target(render_target_desc);
+    temp_draw_data.pushed = true;
 
-    // For the temporary render target, we need to offset all child nodes back to the origin.
-    vector_server->global_transform_offset = Transform2::from_translation(-global_pos);
+    // For the temporary render target, offset window-global child transforms back to this container's local origin.
+    vector_server->push_transform_offset(global_transform.inverse());
 }
 
 void ScrollContainer::post_draw_children() {
-    if (!visible_ || get_size().is_any_zero()) {
+    if (!temp_draw_data.pushed) {
         return;
     }
-
-    auto global_pos = get_global_position();
-    auto size = get_size();
+    temp_draw_data.pushed = false;
 
     auto context = get_context();
     if (!context) {
@@ -344,25 +359,17 @@ void ScrollContainer::post_draw_children() {
     }
 
     auto vector_server = context->vector_server;
-
     auto canvas = vector_server->get_canvas();
+    if (!canvas) {
+        return;
+    }
 
     // Don't draw on the temporary render target anymore.
     canvas->get_scene()->pop_render_target();
+    vector_server->pop_transform_offset();
 
-    float dpi_scale = tree_ ? tree_->get_dpi_scale() : 1.0f;
+    vector_server->draw_render_target(temp_draw_data.render_target_id, get_global_transform(), size);
 
-#ifdef VECGUI_USE_WINDOW
-    auto window_builder = context->render_context->get_window_builder();
-    if (window_builder) {
-        dpi_scale = window_builder->get_dpi_scaling_factor(get_window_index());
-    }
-#endif
-
-    auto dst_rect = RectF(global_pos * dpi_scale, (global_pos + size) * dpi_scale);
-    canvas->draw_render_target(temp_draw_data.render_target_id, dst_rect);
-
-    vector_server->global_transform_offset = Transform2();
     draw_scroll_bar();
 }
 

@@ -32,9 +32,20 @@ public:
 
     void draw_line(Vec2F start, Vec2F end, float width, ColorU color);
 
+    void draw_line(const Transform2 &transform, Vec2F start, Vec2F end, float width, ColorU color);
+
     void draw_rectangle(const RectF &rect, float line_width, ColorU color, bool fill);
 
+    void draw_rectangle(const Transform2 &transform, const RectF &rect, float line_width, ColorU color, bool fill);
+
     void draw_circle(Vec2F center, float radius, float line_width, bool fill, ColorU color);
+
+    void draw_circle(const Transform2 &transform,
+                     Vec2F center,
+                     float radius,
+                     float line_width,
+                     bool fill,
+                     ColorU color);
 
     void draw_path(VectorPath &vector_path, Transform2 transform);
 
@@ -43,6 +54,10 @@ public:
     void draw_vector_image(VectorImage &image, Transform2 transform);
 
     void draw_render_image(RenderImage &image, Transform2 transform);
+
+    void draw_render_target(const Pathfinder::RenderTargetId &render_target_id,
+                            const Transform2 &transform,
+                            Vec2F logical_size);
 
     void draw_style_box(const StyleBox &style_box, Vec2F position, Vec2F size, float alpha = 1.0f);
 
@@ -80,8 +95,14 @@ public:
 
     void set_global_scale(float new_scale);
 
-    // Only used with ScrollContainer.
-    Transform2 global_transform_offset{};
+    /// Transform offset stack used by nested clipping/render-target containers (e.g. ScrollContainer).
+    void push_transform_offset(const Transform2 &offset);
+
+    void pop_transform_offset();
+
+    Transform2 get_transform_offset() const;
+
+    Transform2 compute_canvas_transform(const Transform2 &transform) const;
 
 private:
     // Never expose this.
@@ -92,6 +113,8 @@ private:
     Pathfinder::RenderMode mode_ = Pathfinder::RenderMode::Hybrid;
 
     float global_scale_ = 1.0f;
+
+    std::vector<Transform2> transform_offset_stack_;
 };
 
 } // namespace vecgui

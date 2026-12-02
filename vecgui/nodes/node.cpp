@@ -11,6 +11,7 @@ namespace vecgui {
 
 const char *NodeNames[] = {
     "Node",
+    "RenderTarget",
     "Window",
 
     "NodeUi",
@@ -23,12 +24,16 @@ const char *NodeNames[] = {
     "ScrollContainer",
     "TabContainer",
     "TabBar",
+    "CollapseContainer",
+    "SplitContainer",
 
     "Button",
     "MenuButton",
     "OptionButton",
     "CheckButton",
     "RadioButton",
+
+    "Slider",
 
     "Label",
     "TextEdit",
@@ -44,8 +49,14 @@ const char *NodeNames[] = {
     "Max",
 };
 
+static_assert(std::size(NodeNames) == static_cast<size_t>(NodeType::Max) + 1, "NodeNames must match NodeType");
+
 std::string get_node_type_name(NodeType type) {
-    return NodeNames[(uint32_t)type];
+    const auto index = static_cast<size_t>(type);
+    if (index >= std::size(NodeNames)) {
+        return "Unknown";
+    }
+    return NodeNames[index];
 }
 
 void Node::ready() {
@@ -220,7 +231,7 @@ void Node::add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t i
 }
 
 std::shared_ptr<Node> Node::get_child(size_t index) {
-    if (index > children.size()) {
+    if (index >= children.size()) {
         return nullptr;
     }
 

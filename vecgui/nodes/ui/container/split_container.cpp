@@ -192,17 +192,15 @@ void SplitContainer::draw() {
 
     const auto vector_server = context->vector_server;
 
-    const auto global_position = get_global_position();
-
     if (splitting_enabled_) {
         const float grabber_left_edge_pos = size.x - split_to_right_length - grabber_size_ * 0.5f;
 
         if (grabber_pressed_pos_.has_value()) {
-            const auto start = global_position + Vec2F(grabber_left_edge_pos + grabber_size_ * 0.5f, size.y * 0.25f);
+            const auto start = Vec2F(grabber_left_edge_pos + grabber_size_ * 0.5f, size.y * 0.25f);
             const auto end = start + Vec2F(0, size.y * 0.5f);
 
             const auto default_theme = context->default_resource->get_default_theme();
-            vector_server->draw_line(start, end, 2, default_theme->accent_color);
+            vector_server->draw_line(get_global_transform(), start, end, 2, default_theme->accent_color);
         }
     }
 }

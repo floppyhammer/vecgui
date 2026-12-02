@@ -121,12 +121,11 @@ void TabBar::draw_indicator() {
 
     ColorU color = theme_override_indicator_color.value_or(default_theme->accent_color);
 
-    Vec2F global_pos = get_global_position();
     float hscroll = button_scroll_container ? button_scroll_container->get_hscroll() : 0.0f;
     float container_height = size.y;
 
     float y = indicator_on_top ? 0.0f : (container_height - indicator_height);
-    Vec2F pos = global_pos + Vec2F(indicator_x - hscroll, y);
+    Vec2F pos = Vec2F(indicator_x - hscroll, y);
     Vec2F line_size = Vec2F(indicator_w, indicator_height);
 
     if (line_size.x <= 0 || line_size.y <= 0) {
@@ -137,7 +136,7 @@ void TabBar::draw_indicator() {
     style.bg_color = color;
     style.corner_radius = 0;
 
-    vs->draw_style_box(style, pos, line_size);
+    vs->draw_style_box(style, get_global_transform() * Transform2::from_translation(pos), line_size);
 }
 
 uint32_t TabBar::add_tab(const std::string &title) {

@@ -278,47 +278,42 @@ void GridContainer::draw() {
         return;
     }
 
-    auto global_pos = get_global_position();
     Vec2F mouse_pos = context->input_server->cursor_position;
+    Vec2F adjusted_mouse_pos = vector_server->compute_canvas_transform(Transform2()) * mouse_pos;
 
-    // Scale mouse position by global_scale to match canvas coordinate space
-    float global_scale = vector_server->get_global_scale();
-    Vec2F scaled_mouse_pos = mouse_pos * global_scale;
-    Vec2F adjusted_mouse_pos = vector_server->global_transform_offset * scaled_mouse_pos;
-
-    float glow_radius = 200.0f;
+    float glow_radius = 200.0f * vector_server->get_global_scale();
 
     uint32_t col_num = cached_col_widths.size();
     uint32_t row_num = cached_row_heights.size();
 
+    float total_w = 0;
+    for (float w : cached_col_widths) total_w += w;
+    if (col_num > 1) total_w += separation * (col_num - 1);
+
+    float total_h = 0;
+    for (float h : cached_row_heights) total_h += h;
+    if (row_num > 1) total_h += separation * (row_num - 1);
+
     Pathfinder::Path2d grid_path;
 
     // Add vertical divider lines
-    float current_x = global_pos.x;
+    float current_x = 0.0f;
     for (size_t c = 0; c + 1 < col_num; c++) {
         current_x += cached_col_widths[c];
         float line_x = current_x + separation * 0.5f;
 
-        float total_h = 0;
-        for (float h : cached_row_heights) total_h += h;
-        if (row_num > 1) total_h += separation * (row_num - 1);
-
-        grid_path.add_line({line_x, global_pos.y}, {line_x, global_pos.y + total_h});
+        grid_path.add_line({line_x, 0.0f}, {line_x, total_h});
 
         current_x += separation;
     }
 
     // Add horizontal divider lines
-    float current_y = global_pos.y;
+    float current_y = 0.0f;
     for (size_t r = 0; r + 1 < row_num; r++) {
         current_y += cached_row_heights[r];
         float line_y = current_y + separation * 0.5f;
 
-        float total_w = 0;
-        for (float w : cached_col_widths) total_w += w;
-        if (col_num > 1) total_w += separation * (col_num - 1);
-
-        grid_path.add_line({global_pos.x, line_y}, {global_pos.x + total_w, line_y});
+        grid_path.add_line({0.0f, line_y}, {total_w, line_y});
 
         current_y += separation;
     }
@@ -332,10 +327,8 @@ void GridContainer::draw() {
     gradient.add_color_stop(ColorU{255, 255, 255, 100}, 0.4f);
     gradient.add_color_stop(grid_line_color, 1.0f);
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale, global_scale));
-
     canvas->save_state();
-    canvas->set_transform(dpi_scaling_xform * vector_server->global_transform_offset);
+    canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));
     canvas->set_stroke_paint(Pathfinder::Paint::from_gradient(gradient));
     canvas->set_line_width(grid_line_width);
     canvas->stroke_path(grid_path);

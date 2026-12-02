@@ -44,13 +44,13 @@ void Tree::draw() {
 
     float offset_y = 0;
     if (root) {
-        root->propagate_draw_(folding_width, 0, offset_y, get_global_position());
+        root->propagate_draw_(folding_width, 0, offset_y);
     }
 }
 
 void Tree::input(InputEvent &event) {
     if (root) {
-        root->propagate_input(event, get_global_position());
+        root->propagate_input(event, get_global_transform().get_position());
     }
 
     NodeUi::input(event);
@@ -202,13 +202,14 @@ void TreeItem::propagate_input(InputEvent &event, Vec2F global_position) {
     input(event, global_position);
 }
 
-void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offset_y, Vec2F global_position) {
+void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offset_y) {
     auto context = tree ? tree->get_context() : nullptr;
     if (!context) {
         return;
     }
 
     auto vector_server = context->vector_server;
+    const auto tree_transform = tree->get_global_transform();
 
     float offset_x = (float)depth * folding_width;
 
@@ -221,8 +222,9 @@ void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offse
     position = {offset_x, offset_y};
 
     if (tree->selected_item == this) {
-        vector_server->draw_style_box(
-            theme_selected, Vec2F(0, offset_y) + global_position, {tree->get_size().x, item_height});
+        vector_server->draw_style_box(theme_selected,
+                                      tree_transform * Transform2::from_translation({0, offset_y}),
+                                      {tree->get_size().x, item_height});
     }
 
     if (children.empty()) {
@@ -235,7 +237,7 @@ void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offse
         collapse_button->modulate = ColorU::white();
     }
 
-    container->set_position(Vec2F(offset_x, offset_y) + global_position);
+    container->set_position({offset_x, offset_y});
     container->set_size({tree->get_size().x - offset_x, item_height});
 
     // Flatten container subtree once without recursion and run all passes over the linear array.
@@ -268,7 +270,7 @@ void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offse
             if (parent != nullptr && parent->is_ui_node()) {
                 ui_node->calc_global_transform(static_cast<NodeUi *>(parent)->get_global_transform());
             } else {
-                ui_node->calc_global_transform(Pathfinder::Transform2());
+                ui_node->calc_global_transform(tree_transform);
             }
         }
     }
@@ -286,7 +288,7 @@ void TreeItem::propagate_draw_(float folding_width, uint32_t depth, float &offse
 
     if (!collapsed) {
         for (auto &child : children) {
-            child->propagate_draw_(folding_width, depth + 1, offset_y, global_position);
+            child->propagate_draw_(folding_width, depth + 1, offset_y);
         }
     }
 }

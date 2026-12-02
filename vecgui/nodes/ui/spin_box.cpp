@@ -131,10 +131,13 @@ void SpinBox::draw() {
 
     if (context->default_resource) {
         auto default_theme = context->default_resource->get_default_theme();
-        if (!is_globally_input_enabled()) {
-            label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
-        } else {
-            label->set_text_style(TextStyle{default_theme->label.colors["text"]});
+        const ColorU target_text_color = !is_globally_input_enabled()
+                                             ? default_theme->button.colors["text_disabled"]
+                                             : default_theme->label.colors["text"];
+        auto text_style = label->get_text_style();
+        if (!std::holds_alternative<ColorU>(text_style.fill) || std::get<ColorU>(text_style.fill) != target_text_color) {
+            text_style.set_fill_color(target_text_color);
+            label->set_text_style(text_style);
         }
     }
 

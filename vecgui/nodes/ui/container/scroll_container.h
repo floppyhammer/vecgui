@@ -66,6 +66,7 @@ protected:
 
     struct {
         Pathfinder::RenderTargetId render_target_id{};
+        bool pushed = false;
     } temp_draw_data;
 };
 

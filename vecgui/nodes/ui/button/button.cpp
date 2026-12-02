@@ -211,24 +211,17 @@ void Button::draw() {
 
     auto vector_server = context->vector_server;
 
-    icon_rect->set_texture(icon_normal_);
+    const bool show_pressed_icon = icon_pressed_ && (toggle_mode ? toggled : pressed);
+    icon_rect->set_texture(show_pressed_icon ? icon_pressed_ : icon_normal_);
 
     const bool effectively_disabled = disabled_ || !is_globally_input_enabled();
 
-    if (effectively_disabled) {
-        label->set_text_style(TextStyle{default_theme->button.colors["text_disabled"]});
-    } else {
-        label->set_text_style(TextStyle{default_theme->button.colors["text"]});
-    }
-
-    if (icon_pressed_) {
-        if (toggle_mode) {
-            if (toggled) {
-                icon_rect->set_texture(icon_pressed_);
-            }
-        } else if (pressed) {
-            icon_rect->set_texture(icon_pressed_);
-        }
+    const ColorU target_text_color =
+        effectively_disabled ? default_theme->button.colors["text_disabled"] : default_theme->button.colors["text"];
+    auto text_style = label->get_text_style();
+    if (!std::holds_alternative<ColorU>(text_style.fill) || std::get<ColorU>(text_style.fill) != target_text_color) {
+        text_style.set_fill_color(target_text_color);
+        label->set_text_style(text_style);
     }
 
     // Draw style box.

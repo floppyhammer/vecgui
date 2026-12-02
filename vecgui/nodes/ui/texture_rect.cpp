@@ -41,17 +41,15 @@ void TextureRect::draw() {
     }
 
     if (texture) {
-        auto global_position = get_global_position();
-
         auto texture_size = texture->get_size().to_f32();
 
-        Transform2 transform;
+        Transform2 local_transform;
 
         switch (stretch_mode) {
             case StretchMode::KeepCentered: {
                 auto offset = (size - texture_size) * 0.5f;
 
-                transform = Transform2::from_translation(global_position + offset);
+                local_transform = Transform2::from_translation(offset);
             } break;
             case StretchMode::Scale: {
                 if (texture_size.area() == 0) {
@@ -60,7 +58,7 @@ void TextureRect::draw() {
                 }
                 auto scale = size / texture_size;
 
-                transform = Transform2::from_scale(scale).translate(global_position);
+                local_transform = Transform2::from_scale(scale);
             } break;
             case StretchMode::KeepAspect:
             case StretchMode::KeepAspectCentered: {
@@ -86,12 +84,13 @@ void TextureRect::draw() {
                     offset = (size - effective_size) * 0.5f;
                 }
 
-                transform = Transform2::from_scale(scale).translate(global_position + offset);
+                local_transform = Transform2::from_scale(scale).translate(offset);
             } break;
             default: {
-                transform = Transform2::from_translation(global_position);
             } break;
         }
+
+        const Transform2 transform = get_global_transform() * local_transform;
 
         auto context = get_context();
         if (!context) {

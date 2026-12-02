@@ -49,6 +49,7 @@ void VectorServer::submit_and_clear() {
         canvas->draw(true);
         canvas->take_scene();
     }
+    transform_offset_stack_.clear();
 }
 
 std::shared_ptr<Pathfinder::Canvas> VectorServer::get_canvas() const {
@@ -63,13 +64,36 @@ void VectorServer::set_global_scale(float new_scale) {
     global_scale_ = new_scale;
 }
 
+void VectorServer::push_transform_offset(const Transform2 &offset) {
+    transform_offset_stack_.push_back(offset);
+}
+
+void VectorServer::pop_transform_offset() {
+    if (!transform_offset_stack_.empty()) {
+        transform_offset_stack_.pop_back();
+    }
+}
+
+Transform2 VectorServer::get_transform_offset() const {
+    return transform_offset_stack_.empty() ? Transform2() : transform_offset_stack_.back();
+}
+
+Transform2 VectorServer::compute_canvas_transform(const Transform2 &transform) const {
+    const auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
+    return dpi_scaling_xform * get_transform_offset() * transform;
+}
+
 void VectorServer::draw_line(Vec2F start, Vec2F end, float width, ColorU color) {
+    draw_line(Transform2(), start, end, width, color);
+}
+
+void VectorServer::draw_line(const Transform2 &transform, Vec2F start, Vec2F end, float width, ColorU color) {
     canvas->save_state();
 
     Pathfinder::Path2d path;
     path.add_line({start.x, start.y}, {end.x, end.y});
 
-    canvas->set_transform(Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_)));
+    canvas->set_transform(compute_canvas_transform(transform));
 
     canvas->set_stroke_paint(Pathfinder::Paint::from_color(color));
     canvas->set_line_width(width);
@@ -80,12 +104,20 @@ void VectorServer::draw_line(Vec2F start, Vec2F end, float width, ColorU color) 
 }
 
 void VectorServer::draw_rectangle(const RectF &rect, float line_width, ColorU color, bool fill) {
+    draw_rectangle(Transform2(), rect, line_width, color, fill);
+}
+
+void VectorServer::draw_rectangle(const Transform2 &transform,
+                                  const RectF &rect,
+                                  float line_width,
+                                  ColorU color,
+                                  bool fill) {
     canvas->save_state();
 
     Pathfinder::Path2d path;
     path.add_rect(rect);
 
-    canvas->set_transform(Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_)));
+    canvas->set_transform(compute_canvas_transform(transform));
 
     if (fill) {
         canvas->set_fill_paint(Pathfinder::Paint::from_color(color));
@@ -100,12 +132,21 @@ void VectorServer::draw_rectangle(const RectF &rect, float line_width, ColorU co
 }
 
 void VectorServer::draw_circle(Vec2F center, float radius, float line_width, bool fill, ColorU color) {
+    draw_circle(Transform2(), center, radius, line_width, fill, color);
+}
+
+void VectorServer::draw_circle(const Transform2 &transform,
+                               Vec2F center,
+                               float radius,
+                               float line_width,
+                               bool fill,
+                               ColorU color) {
     canvas->save_state();
 
     Pathfinder::Path2d path;
     path.add_circle(center, radius);
 
-    canvas->set_transform(Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_)));
+    canvas->set_transform(compute_canvas_transform(transform));
 
     if (fill) {
         canvas->set_fill_paint(Pathfinder::Paint::from_color(color));
@@ -123,9 +164,7 @@ void VectorServer::draw_circle(Vec2F center, float radius, float line_width, boo
 void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform) {
     canvas->save_state();
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
-    canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+    canvas->set_transform(compute_canvas_transform(transform));
 
     if (vector_path.fill_color.is_opaque()) {
         canvas->set_fill_paint(Pathfinder::Paint::from_color(vector_path.fill_color));
@@ -144,9 +183,7 @@ void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform) {
 void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 &transform) {
     canvas->save_state();
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
-    canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+    canvas->set_transform(compute_canvas_transform(transform));
 
     auto image_data = image.image_data;
 
@@ -156,26 +193,36 @@ void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 
 }
 
 void VectorServer::draw_vector_image(VectorImage &image, Transform2 transform) {
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
     for (auto &path : image.get_paths()) {
-        draw_path(path, dpi_scaling_xform * transform);
+        draw_path(path, transform);
     }
 
     if (image.get_svg_scene()) {
-        canvas->get_scene()->append_scene(*image.get_svg_scene()->get_scene(),
-                                          dpi_scaling_xform * global_transform_offset * transform);
+        canvas->get_scene()->append_scene(*image.get_svg_scene()->get_scene(), compute_canvas_transform(transform));
     }
 }
 
 void VectorServer::draw_render_image(RenderImage &render_image, Transform2 transform) {
     canvas->save_state();
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
-    canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+    canvas->set_transform(compute_canvas_transform(transform));
 
     canvas->draw_raw_texture(render_image.get_texture(), RectF({}, render_image.get_size().to_f32()));
+
+    canvas->restore_state();
+}
+
+void VectorServer::draw_render_target(const Pathfinder::RenderTargetId &render_target_id,
+                                      const Transform2 &transform,
+                                      Vec2F logical_size) {
+    if (!canvas) {
+        return;
+    }
+
+    canvas->save_state();
+
+    canvas->set_transform(compute_canvas_transform(transform));
+    canvas->draw_render_target(render_target_id, RectF({}, logical_size));
 
     canvas->restore_state();
 }
@@ -217,9 +264,7 @@ void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &t
     canvas->set_shadow_color(style_box.shadow_color);
     canvas->set_shadow_blur(style_box.shadow_size);
 
-    const auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
-    canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform.translate(stroke_offset));
+    canvas->set_transform(compute_canvas_transform(transform.translate(stroke_offset)));
 
     // Background.
     canvas->set_fill_paint(Pathfinder::Paint::from_color(style_box.bg_color.apply_alpha(alpha)));
@@ -278,9 +323,7 @@ void VectorServer::draw_style_line(const StyleLine &style_line,
 
     canvas->save_state();
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
-
-    canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+    canvas->set_transform(compute_canvas_transform(transform));
     canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_line.color));
     canvas->set_line_width(style_line.width);
     canvas->set_line_cap(Pathfinder::LineCap::Round);
@@ -324,13 +367,13 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
 
     canvas->save_state();
 
-    auto dpi_scaling_xform = Pathfinder::Transform2::from_scale(Vec2F(global_scale_, global_scale_));
+    const auto base_transform = compute_canvas_transform(transform);
 
     // Text clip.
     if (clip_box.is_valid()) {
         auto clip_path = Pathfinder::Path2d();
         clip_path.add_rect(clip_box, 0);
-        canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+        canvas->set_transform(base_transform);
         canvas->clip_path(clip_path, Pathfinder::FillRule::Winding);
     }
 
@@ -391,8 +434,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
             // we draw the background strip using IDENTITY transform to keep it static and contiguous.
             Transform2 final_bg_transform = all_transforms_match ? style.local_transform : Transform2();
 
-            canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform * final_bg_transform *
-                                  baseline_xform);
+            canvas->set_transform(base_transform * final_bg_transform * baseline_xform);
 
             if (style.background_expand > 0) {
                 union_rect = union_rect.dilate(style.background_expand);
@@ -481,7 +523,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         // Execute ONE blur/fill operation for the entire batch.
         canvas->save_state();
         // The combined_shadow_path already has local transforms baked in.
-        canvas->set_transform(dpi_scaling_xform * global_transform_offset * transform);
+        canvas->set_transform(base_transform);
 
         if (style.clipping_progress >= 0.0f) {
             float word_min_x = 1e9f;
@@ -545,7 +587,6 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         }
 
         canvas->save_state();
-        const auto base_transform = dpi_scaling_xform * global_transform_offset * transform;
         canvas->set_transform(base_transform);
 
         if (style.clipping_progress >= 0.0f) {
@@ -643,7 +684,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
             j++;
         }
 
-        const auto full_transform = dpi_scaling_xform * global_transform_offset * transform * style.local_transform;
+        const auto full_transform = base_transform * style.local_transform;
 
         auto get_paint_for_style = [&](const TextStyle &s, float a, const RectF &bounds) {
             Pathfinder::Paint paint;
@@ -715,7 +756,6 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         }
 
         canvas->save_state();
-        const auto base_transform = dpi_scaling_xform * global_transform_offset * transform;
         canvas->set_transform(base_transform);
 
         if (style.clipping_progress >= 0.0f) {

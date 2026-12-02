@@ -165,7 +165,7 @@ void CollapseContainer::draw() {
 
     auto vector_server = context->vector_server;
 
-    auto global_position = get_global_position();
+    const auto global_transform = get_global_transform();
 
     auto default_theme = context->default_resource->get_default_theme();
 
@@ -186,12 +186,12 @@ void CollapseContainer::draw() {
     theme_bg.border_color = theme_color_;
 
     if (!collapsed_) {
-        vector_server->draw_style_box(theme_bg, global_position, size);
+        vector_server->draw_style_box(theme_bg, global_transform, size);
     }
 
     auto title_bar_size = size;
     title_bar_size.y = title_bar_height_;
-    vector_server->draw_style_box(theme_title_bar, global_position, title_bar_size);
+    vector_server->draw_style_box(theme_title_bar, global_transform, title_bar_size);
 }
 
 } // namespace vecgui
