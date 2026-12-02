@@ -474,9 +474,20 @@ void Label::make_layout() {
     float cursor_x = 0;
     float cursor_y = 0;
 
+    has_laid_out_ = true;
+
     if (word_wrap_) {
         Vec2F text_size{};
         lines_ = get_lines_with_word_wrap(size.x, paragraphs_, layout_glyphs_, text_size, letter_spacing_);
+
+        auto min_size = get_text_minimum_size();
+        min_size.y = std::max(min_size.y, (float)get_font_size());
+        if (min_size != calculated_minimum_size) {
+            calculated_minimum_size = min_size;
+            if (parent && parent->is_ui_node()) {
+                static_cast<NodeUi *>(parent)->queue_relayout();
+            }
+        }
     }
 
     const auto &effective_line_ranges = word_wrap_ ? lines_ : paragraphs_;
@@ -761,6 +772,18 @@ void Label::calc_minimum_size() {
     if (need_to_remeasure) {
         measure();
         need_to_remeasure = false;
+    }
+
+    if (word_wrap_) {
+        if (has_laid_out_ || !is_inside_container()) {
+            Vec2F text_size{};
+            const float wrap_width = std::max({size.x, max_atomic_group_width_, 0.0f});
+            lines_ = get_lines_with_word_wrap(wrap_width, paragraphs_, layout_glyphs_, text_size, letter_spacing_);
+        } else {
+            // Before the parent container assigns a real width on the first layout pass,
+            // avoid wrapping against the dummy default size (16px) and use paragraph line breaks.
+            lines_ = paragraphs_;
+        }
     }
 
     auto min_size = get_text_minimum_size();

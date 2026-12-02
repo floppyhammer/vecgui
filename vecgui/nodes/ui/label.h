@@ -158,6 +158,7 @@ private:
 
     bool need_to_remeasure = true;
     bool need_to_update_layout = true;
+    bool has_laid_out_ = false;
 
     // Controls how to align the text box to the label area.
     Alignment horizontal_alignment = Alignment::Center;

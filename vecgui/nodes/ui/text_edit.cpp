@@ -57,7 +57,7 @@ TextEdit::TextEdit() {
 
     label = std::make_shared<Label>();
     label->set_horizontal_alignment(Alignment::Begin);
-    label->set_vertical_alignment(Alignment::Center);
+    label->set_vertical_alignment(single_line ? Alignment::Center : Alignment::Begin);
     label->set_mouse_filter(MouseFilter::Ignore);
     label->set_word_wrap(true);
 
@@ -788,15 +788,20 @@ void TextEdit::set_single_line(bool new_value) {
     single_line = new_value;
     if (single_line) {
         label->set_vertical_alignment(Alignment::Center);
+        label->set_word_wrap(false);
     } else {
         label->set_vertical_alignment(Alignment::Begin);
+        label->set_word_wrap(word_wrap_);
     }
     queue_relayout();
 }
 
 void TextEdit::set_word_wrap(bool new_value) {
-    label->set_word_wrap(new_value);
-    queue_relayout();
+    word_wrap_ = new_value;
+    if (!single_line) {
+        label->set_word_wrap(new_value);
+        queue_relayout();
+    }
 }
 
 bool TextEdit::get_word_wrap() const {

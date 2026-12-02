@@ -101,6 +101,7 @@ private:
 
     bool editable = true;
     bool single_line = false;
+    bool word_wrap_ = true;
     bool numbers_only = false;
 
     /// The codepoint which the caret currently targets to. (Codepoint, not glyph!)

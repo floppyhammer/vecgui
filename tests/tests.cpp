@@ -6,7 +6,9 @@
 #include "vecgui/nodes/node.h"
 #include "vecgui/nodes/ui/button/button.h"
 #include "vecgui/nodes/ui/button/menu_button.h"
+#include "vecgui/nodes/ui/container/box_container.h"
 #include "vecgui/nodes/ui/container/collapse_container.h"
+#include "vecgui/nodes/ui/container/margin_container.h"
 #include "vecgui/nodes/ui/container/tab_container.h"
 #include "vecgui/nodes/ui/label.h"
 #include "vecgui/nodes/ui/panel.h"
@@ -17,7 +19,10 @@
 #include "vecgui/nodes/ui/text_edit.h"
 #include "vecgui/nodes/ui/tree.h"
 #include "vecgui/resources/default_resource.h"
+#include "vecgui/resources/font.h"
+#include "vecgui/resources/opensans_regular_ttf.h"
 #include "vecgui/scene_tree.h"
+#include "vecgui/servers/text_server.h"
 
 using namespace vecgui;
 
@@ -340,6 +345,164 @@ void test_multiline_text_edit_and_tree_signals() {
     EXPECT_EQ(root_item->get_child_count(), 0u);
 }
 
+void test_text_edit_newline_layout_in_container() {
+    auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
+
+    DefaultResource default_res;
+    default_res.set_default_theme(Theme::default_dark());
+    InputServer input_server;
+    FocusManager focus_manager;
+    TextServer text_server;
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+
+    auto font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    EXPECT_TRUE(font != nullptr);
+
+    SceneTree tree(&ctx);
+
+    auto vbox = std::make_shared<VBoxContainer>();
+    vbox->set_size({400.0f, 300.0f});
+    tree.get_root()->add_child(vbox);
+
+    auto text_edit = std::make_shared<TextEdit>();
+    text_edit->set_font(font);
+    text_edit->set_text("hello");
+    vbox->add_child(text_edit);
+
+    // Let initial container layout settle.
+    tree.process(0.016);
+    tree.process(0.016);
+
+    auto margin_container = std::dynamic_pointer_cast<MarginContainer>(text_edit->get_embedded_children_ref()[0]);
+    EXPECT_TRUE(margin_container != nullptr);
+    auto label = std::dynamic_pointer_cast<Label>(margin_container->get_children_ref()[0]);
+    EXPECT_TRUE(label != nullptr);
+
+    const float line_h = static_cast<float>(text_edit->get_font_size());
+    EXPECT_TRUE(near(text_edit->get_size().y, line_h + 8.0f));
+    EXPECT_TRUE(near(label->get_alignment_shift().y, 0.0f));
+
+    // Press Enter at the end of "hello" -> "hello\n".
+    text_edit->grab_focus();
+    text_edit->set_caret_index(5);
+
+    InputEvent enter_ev{};
+    enter_ev.type = InputEventType::Key;
+    enter_ev.args.key.key = KeyCode::Enter;
+    enter_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(enter_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_EQ(text_edit->get_text(), "hello\n");
+    EXPECT_TRUE(near(text_edit->get_size().y, line_h * 2.0f + 8.0f));
+    EXPECT_TRUE(near(label->get_alignment_shift().y, 0.0f));
+    {
+        const RectF caret_rect = text_edit->get_caret_rect();
+        EXPECT_TRUE(caret_rect.min_y() >= 4.0f);
+        EXPECT_TRUE(caret_rect.max_y() <= text_edit->get_size().y - 4.0f + 1e-3f);
+    }
+
+    // Type "w" on the second line -> "hello\nw".
+    // Word-wrapped Label must keep 2-line height immediately instead of reading stale lines_.
+    InputEvent text_ev{};
+    text_ev.type = InputEventType::Text;
+    text_ev.args.text.codepoint = U'w';
+    input_server.input_queue.push_back(text_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_EQ(text_edit->get_text(), "hello\nw");
+    EXPECT_EQ(label->get_lines().size(), 2u);
+    EXPECT_TRUE(near(text_edit->get_size().y, line_h * 2.0f + 8.0f));
+    EXPECT_TRUE(near(label->get_alignment_shift().y, 0.0f));
+    {
+        const RectF caret_rect = text_edit->get_caret_rect();
+        EXPECT_TRUE(caret_rect.min_y() >= 4.0f + line_h - 1e-3f);
+        EXPECT_TRUE(caret_rect.max_y() <= text_edit->get_size().y - 4.0f + 1e-3f);
+        const auto &glyph_positions = label->get_glyph_positions();
+        EXPECT_FALSE(glyph_positions.empty());
+        const float line1_y = label->get_position().y + label->get_alignment_shift().y + glyph_positions.front().y;
+        const float line2_y = label->get_position().y + label->get_alignment_shift().y + glyph_positions.back().y;
+        EXPECT_TRUE(near(line1_y, 4.0f));
+        EXPECT_TRUE(near(line2_y, 4.0f + line_h));
+        EXPECT_TRUE(line2_y + line_h <= text_edit->get_size().y + 1e-3f);
+    }
+
+    // Insert newline in the middle of a single line ("ab" -> "a\nb") inside Container.
+    text_edit->set_text("ab");
+    tree.process(0.016);
+    tree.process(0.016);
+    EXPECT_TRUE(near(text_edit->get_size().y, line_h + 8.0f));
+
+    text_edit->set_caret_index(1);
+    input_server.input_queue.push_back(enter_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_EQ(text_edit->get_text(), "a\nb");
+    EXPECT_EQ(label->get_lines().size(), 2u);
+    EXPECT_TRUE(near(text_edit->get_size().y, line_h * 2.0f + 8.0f));
+    EXPECT_TRUE(near(label->get_alignment_shift().y, 0.0f));
+    {
+        const RectF caret_rect = text_edit->get_caret_rect();
+        EXPECT_TRUE(caret_rect.max_y() <= text_edit->get_size().y - 4.0f + 1e-3f);
+    }
+
+    // Both default multi-line and single-line TextEdit ("Enter text") inside HBoxContainer
+    // must start with 1-line height on the very first layout frame (not 2 lines).
+    auto hbox_multi = std::make_shared<HBoxContainer>();
+    hbox_multi->set_size({400.0f, 0.0f});
+    tree.get_root()->add_child(hbox_multi);
+    auto te_multi = std::make_shared<TextEdit>();
+    te_multi->set_font(font);
+    te_multi->set_container_sizing_h(ContainerSizingFlag::Fill);
+    hbox_multi->add_child(te_multi);
+
+    auto hbox_single = std::make_shared<HBoxContainer>();
+    hbox_single->set_size({400.0f, 0.0f});
+    tree.get_root()->add_child(hbox_single);
+    auto te_single = std::make_shared<TextEdit>();
+    te_single->set_font(font);
+    te_single->set_single_line(true);
+    te_single->set_container_sizing_h(ContainerSizingFlag::Fill);
+    hbox_single->add_child(te_single);
+
+    tree.process(0.016);
+    EXPECT_TRUE(near(te_multi->get_size().y, line_h + 8.0f));
+    EXPECT_TRUE(near(hbox_multi->get_size().y, line_h + 8.0f));
+    EXPECT_TRUE(near(te_single->get_size().y, line_h + 8.0f));
+    EXPECT_TRUE(near(hbox_single->get_size().y, line_h + 8.0f));
+
+    // When container width shrinks so 1-line text wraps into 2 lines, make_layout() updating
+    // calculated_minimum_size ensures the parent container grows TextEdit height on the next frame.
+    auto shrink_vbox = std::make_shared<VBoxContainer>();
+    shrink_vbox->set_size({400.0f, 300.0f});
+    tree.get_root()->add_child(shrink_vbox);
+    auto te_wrap = std::make_shared<TextEdit>();
+    te_wrap->set_font(font);
+    te_wrap->set_text("Enter text");
+    shrink_vbox->add_child(te_wrap);
+    tree.process(0.016);
+    tree.process(0.016);
+    EXPECT_TRUE(near(te_wrap->get_size().y, line_h + 8.0f));
+
+    shrink_vbox->set_size({80.0f, 300.0f});
+    tree.process(0.016);
+    tree.process(0.016);
+    EXPECT_TRUE(te_wrap->get_size().y >= line_h * 2.0f + 8.0f - 1e-3f);
+
+    // Widening back allows wrapped lines to collapse back to 1-line height.
+    shrink_vbox->set_size({400.0f, 300.0f});
+    tree.process(0.016);
+    tree.process(0.016);
+    EXPECT_TRUE(near(te_wrap->get_size().y, line_h + 8.0f));
+}
+
 } // namespace
 
 int main() {
@@ -347,6 +510,7 @@ int main() {
     test_signal_and_widget_lifetimes();
     test_opacity_propagation();
     test_multiline_text_edit_and_tree_signals();
+    test_text_edit_newline_layout_in_container();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }
