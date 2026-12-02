@@ -392,12 +392,15 @@ void Label::measure() {
         return;
     }
 
-    if (spans_.empty() && !text_.empty()) {
-        // NOTE: The style (especially colors) is "baked" into the glyphs during the measurement phase.
-        // If the system theme changes, labels using default colors may not update until re-measurement is triggered.
-        spans_.push_back({.text = text_, .style = get_text_style()});
+    if (spans_.empty()) {
+        std::vector<TextSpan> default_spans;
+        if (!text_.empty()) {
+            default_spans.push_back({.text = text_, .style = get_text_style()});
+        }
+        font->get_glyphs(context->text_server, default_spans, font_size, glyphs_, paragraphs_);
+    } else {
+        font->get_glyphs(context->text_server, spans_, font_size, glyphs_, paragraphs_);
     }
-    font->get_glyphs(context->text_server, spans_, font_size, glyphs_, paragraphs_);
 
     // Apply letter spacing to paragraph widths.
     for (auto &para : paragraphs_) {
@@ -578,7 +581,6 @@ void Label::set_font_size(uint32_t new_font_size) {
         return;
     }
     font_size_ = new_font_size;
-    spans_.clear();
     need_to_remeasure = true;
     queue_relayout();
 }
@@ -640,13 +642,22 @@ void Label::update(double dt) {
 }
 
 void Label::set_text_style(TextStyle new_text_style) {
-    text_style_ = new_text_style;
-    if (spans_.size() <= 1) {
-        spans_.clear();
-        spans_.push_back({.text = text_, .style = new_text_style});
+    if (text_style_.has_value() && *text_style_ == new_text_style) {
+        return;
     }
-    need_to_remeasure = true;
-    queue_relayout();
+
+    text_style_ = new_text_style;
+
+    if (spans_.empty()) {
+        for (auto &glyph : glyphs_) {
+            glyph.style = new_text_style;
+        }
+    } else if (spans_.size() == 1) {
+        spans_[0].style = new_text_style;
+        for (auto &glyph : glyphs_) {
+            glyph.style = new_text_style;
+        }
+    }
 }
 
 void Label::draw() {
@@ -665,6 +676,16 @@ void Label::draw() {
 
     auto vector_server = context->vector_server;
     auto default_theme = context->default_resource->get_default_theme();
+
+    if (!text_style_.has_value() && spans_.empty() && !glyphs_.empty()) {
+        TextStyle theme_style;
+        theme_style.set_fill_color(default_theme->label.colors["text"]);
+        if (!(glyphs_.front().style == theme_style)) {
+            for (auto &glyph : glyphs_) {
+                glyph.style = theme_style;
+            }
+        }
+    }
 
     auto theme_background = theme_override_bg.value_or(default_theme->label.styles["background"]);
 
