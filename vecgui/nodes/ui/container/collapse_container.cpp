@@ -16,6 +16,13 @@ CollapseContainer::CollapseContainer(CollapseButtonType button_type) : button_ty
     set_container_sizing_h(ContainerSizingFlag::Fill);
 }
 
+CollapseContainer::~CollapseContainer() {
+    if (collapse_button_) {
+        collapse_button_->on_toggled.disconnect(collapse_button_conn_id_);
+    }
+    collapse_button_conn_id_ = 0;
+}
+
 void CollapseContainer::on_ready() {
     NodeUi::on_ready();
 
@@ -45,7 +52,8 @@ void CollapseContainer::on_ready() {
     collapse_button_->set_text(title_);
     collapse_button_->set_flat(true);
     collapse_button_->set_toggle_mode(true);
-    collapse_button_->on_toggled.connect([this](bool p_pressed) { set_collapse(!p_pressed); });
+    collapse_button_conn_id_ =
+        collapse_button_->on_toggled.connect([this](bool p_pressed) { set_collapse(!p_pressed); });
     collapse_button_->set_toggled_no_signal(!collapsed_);
 
     add_embedded_child(collapse_button_);

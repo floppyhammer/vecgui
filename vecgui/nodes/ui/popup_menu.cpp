@@ -28,6 +28,15 @@ PopupMenu::PopupMenu() {
     scroll_container_->add_child(vbox_container_);
 }
 
+PopupMenu::~PopupMenu() {
+    for (size_t i = 0; i < items_.size() && i < item_conn_ids_.size(); ++i) {
+        if (items_[i]) {
+            items_[i]->on_triggered.disconnect(item_conn_ids_[i]);
+        }
+    }
+    item_conn_ids_.clear();
+}
+
 void PopupMenu::draw() {
     if (!visible_) {
         return;
@@ -150,6 +159,12 @@ void PopupMenu::set_visibility(bool visible) {
 }
 
 void PopupMenu::clear_items() {
+    for (size_t i = 0; i < items_.size() && i < item_conn_ids_.size(); ++i) {
+        if (items_[i]) {
+            items_[i]->on_triggered.disconnect(item_conn_ids_[i]);
+        }
+    }
+    item_conn_ids_.clear();
     vbox_container_->remove_all_children();
     items_.clear();
     meta_.clear();
@@ -174,12 +189,15 @@ void PopupMenu::create_item(const std::string &text) {
     vbox_container_->set_mouse_filter(MouseFilter::Pass);
 
     uint32_t item_index = items_.size();
-
-    auto callback = [item_index, this] {
+    std::weak_ptr<Button> weak_item = new_item;
+    item_conn_ids_.push_back(new_item->on_triggered.connect([item_index, weak_item, this] {
+        auto target_item = weak_item.lock();
+        if (!target_item || item_index >= items_.size() || items_[item_index] != target_item) {
+            return;
+        }
         set_visibility(false);
         when_item_selected(item_index);
-    };
-    new_item->on_triggered.connect(callback);
+    }));
 
     items_.push_back(new_item);
     meta_.emplace_back();

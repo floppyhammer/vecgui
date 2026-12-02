@@ -24,6 +24,7 @@ enum class TabAlignment {
 class TabBar : public NodeUi {
 public:
     TabBar();
+    ~TabBar() override;
 
     bool is_container() const override {
         return true;
@@ -88,6 +89,7 @@ protected:
 
     std::shared_ptr<ToggleButtonGroup> tab_button_group;
     std::vector<std::shared_ptr<Button>> tab_buttons;
+    std::vector<SignalConnectionId> tab_button_conn_ids_;
 
     float indicator_x = 0.0f;
     float indicator_w = 0.0f;

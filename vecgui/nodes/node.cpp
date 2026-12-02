@@ -1,8 +1,10 @@
 #include "node.h"
 
+#include <algorithm>
 #include <ranges>
 #include <string>
 
+#include "../common/utils.h"
 #include "../scene_tree.h"
 #include "proxy_window.h"
 #include "ui/node_ui.h"
@@ -57,6 +59,19 @@ std::string get_node_type_name(NodeType type) {
         return "Unknown";
     }
     return NodeNames[index];
+}
+
+Node::~Node() {
+    for (auto &child : children) {
+        if (child && child->parent == this) {
+            child->parent = nullptr;
+        }
+    }
+    for (auto &child : embedded_children) {
+        if (child && child->parent == this) {
+            child->parent = nullptr;
+        }
+    }
 }
 
 void Node::ready() {
@@ -117,8 +132,28 @@ std::vector<std::shared_ptr<Node>> Node::get_all_children_reversed() {
     return all_children;
 }
 
+bool Node::can_attach_child(const std::shared_ptr<Node> &new_child) const {
+    if (!new_child || new_child.get() == this) {
+        Logger::error("Cannot add a null or self child node!", "vecgui");
+        return false;
+    }
+    if (new_child->parent != nullptr) {
+        Logger::error("Child node already has a parent! Call reparent() or detach() explicitly.", "vecgui");
+        return false;
+    }
+    for (const Node *cur = this; cur != nullptr; cur = cur->parent) {
+        if (cur == new_child.get()) {
+            Logger::error("Cannot add an ancestor node as a child (cycle detected)!", "vecgui");
+            return false;
+        }
+    }
+    return true;
+}
+
 void Node::add_child(const std::shared_ptr<Node> &new_child) {
-    assert(new_child && new_child.get() != this);
+    if (!can_attach_child(new_child)) {
+        return;
+    }
 
     pending_children.push_back({new_child});
     if (tree_ != nullptr) {
@@ -127,7 +162,9 @@ void Node::add_child(const std::shared_ptr<Node> &new_child) {
 }
 
 void Node::add_embedded_child(const std::shared_ptr<Node> &new_child) {
-    assert(new_child && new_child.get() != this);
+    if (!can_attach_child(new_child)) {
+        return;
+    }
 
     pending_embedded_children.push_back(new_child);
     if (tree_ != nullptr) {
@@ -140,12 +177,8 @@ void Node::remove_embedded_child(const Node *child) {
         return;
     }
 
-    auto pending_it = std::find_if(pending_embedded_children.begin(),
-                                   pending_embedded_children.end(),
-                                   [child](const std::shared_ptr<Node> &node) { return node.get() == child; });
-    if (pending_it != pending_embedded_children.end()) {
-        pending_embedded_children.erase(pending_it);
-    }
+    std::erase_if(pending_embedded_children,
+                  [child](const std::shared_ptr<Node> &node) { return node.get() == child; });
 
     auto it = std::find_if(embedded_children.begin(),
                            embedded_children.end(),
@@ -170,6 +203,7 @@ void Node::remove_embedded_child(const Node *child) {
     }
 
     on_children_changed();
+    when_subtree_changed();
 }
 
 void Node::flush_self_pending() {
@@ -184,15 +218,16 @@ void Node::flush_self_pending() {
 
         for (auto &pending : currently_pending) {
             auto &new_child = pending.node;
-
-            if (std::find(children.begin(), children.end(), new_child) != children.end()) {
-                std::cout << "Attempted to add a repeated child!" << std::endl;
+            if (!can_attach_child(new_child)) {
                 continue;
             }
 
             // Set self as the parent of the new node.
             new_child->parent = this;
             new_child->set_tree_recursive(tree_);
+            if (new_child->is_ui_node()) {
+                static_cast<NodeUi *>(new_child.get())->queue_relayout();
+            }
             if (!new_child->get_global_visibility() || !new_child->is_globally_input_enabled()) {
                 new_child->cancel_subtree_input_state();
                 new_child->release_subtree_focus();
@@ -214,15 +249,16 @@ void Node::flush_self_pending() {
         pending_embedded_children.clear();
 
         for (auto &new_child : currently_pending_embedded) {
-            if (std::find(embedded_children.begin(), embedded_children.end(), new_child) !=
-                embedded_children.end()) {
-                std::cout << "Attempted to add a repeated embedded child!" << std::endl;
+            if (!can_attach_child(new_child)) {
                 continue;
             }
 
             // Set self as the parent of the new node.
             new_child->parent = this;
             new_child->set_tree_recursive(tree_);
+            if (new_child->is_ui_node()) {
+                static_cast<NodeUi *>(new_child.get())->queue_relayout();
+            }
             if (!new_child->get_global_visibility() || !new_child->is_globally_input_enabled()) {
                 new_child->cancel_subtree_input_state();
                 new_child->release_subtree_focus();
@@ -242,6 +278,7 @@ void Node::flush_self_pending() {
             tree_->mark_topology_dirty();
         }
         on_children_changed();
+        when_subtree_changed();
     }
 }
 
@@ -260,7 +297,9 @@ void Node::flush_pending_children() {
 }
 
 void Node::add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t index) {
-    assert(new_child && new_child.get() != this);
+    if (!can_attach_child(new_child)) {
+        return;
+    }
 
     pending_children.push_back({new_child, index});
     if (tree_ != nullptr) {
@@ -297,21 +336,43 @@ void Node::remove_child(size_t index) {
     }
 
     on_children_changed();
+    when_subtree_changed();
+}
+
+bool Node::remove_child(const std::shared_ptr<Node> &child) {
+    if (!child) {
+        return false;
+    }
+
+    const size_t erased_pending =
+        std::erase_if(pending_children, [&child](const PendingChild &pending) { return pending.node == child; });
+
+    auto it = std::find(children.begin(), children.end(), child);
+    if (it != children.end()) {
+        remove_child(static_cast<size_t>(std::distance(children.begin(), it)));
+        return true;
+    }
+
+    return erased_pending > 0;
 }
 
 void Node::remove_all_children() {
+    pending_children.clear();
+
     if (children.empty()) {
         return;
     }
 
-    for (auto &removed : children) {
+    std::vector<std::shared_ptr<Node>> removed_children = std::move(children);
+    children.clear();
+
+    for (auto &removed : removed_children) {
         removed->parent = nullptr;
         if (tree_ != nullptr) {
             removed->set_tree_recursive(nullptr);
             tree_->defer_release(std::move(removed));
         }
     }
-    children.clear();
 
     if (tree_ != nullptr) {
         tree_->mark_topology_dirty();
@@ -322,6 +383,64 @@ void Node::remove_all_children() {
     }
 
     on_children_changed();
+    when_subtree_changed();
+}
+
+void Node::detach() {
+    if (parent == nullptr) {
+        return;
+    }
+
+    std::shared_ptr<Node> self_guard = weak_from_this().lock();
+    Node *old_parent = parent;
+
+    if (std::any_of(old_parent->embedded_children.begin(),
+                    old_parent->embedded_children.end(),
+                    [this](const std::shared_ptr<Node> &n) { return n.get() == this; })) {
+        old_parent->remove_embedded_child(this);
+        return;
+    }
+
+    auto it = std::find_if(old_parent->children.begin(),
+                           old_parent->children.end(),
+                           [this](const std::shared_ptr<Node> &n) { return n.get() == this; });
+    if (it != old_parent->children.end()) {
+        old_parent->remove_child(static_cast<size_t>(std::distance(old_parent->children.begin(), it)));
+    } else {
+        parent = nullptr;
+    }
+}
+
+bool Node::reparent(const std::shared_ptr<Node> &new_parent, uint32_t index) {
+    std::shared_ptr<Node> self = weak_from_this().lock();
+    if (!self || !new_parent || new_parent.get() == this) {
+        Logger::error("Invalid reparent target or node ownership!", "vecgui");
+        return false;
+    }
+    for (const Node *cur = new_parent.get(); cur != nullptr; cur = cur->parent) {
+        if (cur == this) {
+            Logger::error("Cannot reparent a node to its own descendant (cycle detected)!", "vecgui");
+            return false;
+        }
+    }
+    if (parent != nullptr &&
+        std::any_of(parent->embedded_children.begin(),
+                    parent->embedded_children.end(),
+                    [this](const std::shared_ptr<Node> &n) { return n.get() == this; })) {
+        Logger::error("Cannot reparent an embedded child node!", "vecgui");
+        return false;
+    }
+    if (index == 0xFFFFFFFFu && parent == new_parent.get()) {
+        return true;
+    }
+
+    detach();
+    if (index == 0xFFFFFFFFu) {
+        new_parent->add_child(self);
+    } else {
+        new_parent->add_child_at_index(self, index);
+    }
+    return true;
 }
 
 bool Node::is_ui_node() const {
@@ -477,10 +596,12 @@ void Node::when_parent_size_changed(Vec2F new_size) {
 }
 
 void Node::when_subtree_changed() {
+    std::weak_ptr<Node> next_weak = parent ? parent->weak_from_this() : std::weak_ptr<Node>{};
     on_subtree_changed.emit();
 
-    // Branch->root signal propagation.
-    if (parent) {
+    if (auto next = next_weak.lock()) {
+        next->when_subtree_changed();
+    } else if (parent != nullptr && weak_from_this().expired()) {
         parent->when_subtree_changed();
     }
 }

@@ -14,6 +14,7 @@ namespace vecgui {
 class Slider : public NodeUi {
 public:
     Slider();
+    ~Slider() override;
 
     void ready() override;
 
@@ -68,6 +69,9 @@ protected:
     float grabber_margin_ = 4.f;
 
     void change_ratio(float new_ratio);
+
+    SignalConnectionId cursor_entered_conn_id_ = 0;
+    SignalConnectionId cursor_exited_conn_id_ = 0;
 };
 
 } // namespace vecgui

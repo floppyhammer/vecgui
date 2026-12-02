@@ -21,6 +21,7 @@ class TreeItem {
 
 public:
     explicit TreeItem(GuiContext *context);
+    ~TreeItem();
 
     uint32_t add_child(const std::shared_ptr<TreeItem> &item);
 
@@ -55,6 +56,7 @@ private:
     float row_height_ = 0.0f;
 
     std::shared_ptr<Button> collapse_button;
+    SignalConnectionId collapse_button_conn_id_ = 0;
     std::shared_ptr<VectorImage> collapsed_tex, expanded_tex;
 
     std::shared_ptr<TextureRect> icon;

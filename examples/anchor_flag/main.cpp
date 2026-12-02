@@ -8,6 +8,13 @@ using namespace vecgui;
 
 class AnchorDemo : public NodeUi {
 public:
+    ~AnchorDemo() override {
+        if (auto menu = menu_weak_.lock()) {
+            menu->on_item_selected.disconnect(menu_conn_id_);
+        }
+        menu_conn_id_ = 0;
+    }
+
     void on_ready() override {
         set_anchor_flag(AnchorFlag::FullRect);
 
@@ -61,7 +68,8 @@ public:
             menu->create_item(name);
         }
 
-        menu->on_item_selected.connect([this, flag_names](uint32_t index) {
+        menu_weak_ = menu;
+        menu_conn_id_ = menu->on_item_selected.connect([this, flag_names](uint32_t index) {
             AnchorFlag selected = (AnchorFlag)index;
             target_node->set_anchor_flag(selected);
             std::cout << "Switched to anchor: " << flag_names[index] << std::endl;
@@ -77,6 +85,8 @@ public:
 
 private:
     std::shared_ptr<Panel> target_node;
+    std::weak_ptr<PopupMenu> menu_weak_;
+    SignalConnectionId menu_conn_id_ = 0;
 };
 
 int main() {

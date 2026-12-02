@@ -10,9 +10,16 @@ TabContainer::TabContainer() {
     tab_bar = std::make_shared<TabBar>();
     add_embedded_child(tab_bar);
 
-    tab_bar->on_tab_changed.connect([this](uint32_t index) {
+    tab_bar_changed_conn_id_ = tab_bar->on_tab_changed.connect([this](uint32_t index) {
         queue_relayout();
     });
+}
+
+TabContainer::~TabContainer() {
+    if (tab_bar) {
+        tab_bar->on_tab_changed.disconnect(tab_bar_changed_conn_id_);
+    }
+    tab_bar_changed_conn_id_ = 0;
 }
 
 std::shared_ptr<TabBar> TabContainer::get_tab_bar() const {

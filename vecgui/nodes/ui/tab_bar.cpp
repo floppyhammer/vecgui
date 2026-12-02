@@ -21,6 +21,15 @@ TabBar::TabBar() {
     tab_button_group = std::make_shared<ToggleButtonGroup>();
 }
 
+TabBar::~TabBar() {
+    for (size_t i = 0; i < tab_buttons.size() && i < tab_button_conn_ids_.size(); ++i) {
+        if (tab_buttons[i]) {
+            tab_buttons[i]->on_toggled.disconnect(tab_button_conn_ids_[i]);
+        }
+    }
+    tab_button_conn_ids_.clear();
+}
+
 void TabBar::after_update(double dt) {
     NodeUi::after_update(dt);
 
@@ -159,6 +168,12 @@ void TabBar::remove_tab(uint32_t index) {
         tab_titles.erase(tab_titles.begin() + index);
         tab_disabled_states.erase(tab_disabled_states.begin() + index);
         if (index < tab_buttons.size()) {
+            if (index < tab_button_conn_ids_.size()) {
+                if (tab_buttons[index]) {
+                    tab_buttons[index]->on_toggled.disconnect(tab_button_conn_ids_[index]);
+                }
+                tab_button_conn_ids_.erase(tab_button_conn_ids_.begin() + index);
+            }
             tab_button_group->remove_button(tab_buttons[index].get());
             tab_buttons.erase(tab_buttons.begin() + index);
             button_container->remove_child(index);
@@ -182,6 +197,12 @@ void TabBar::remove_tab(uint32_t index) {
 }
 
 void TabBar::clear_tabs() {
+    for (size_t i = 0; i < tab_buttons.size() && i < tab_button_conn_ids_.size(); ++i) {
+        if (tab_buttons[i]) {
+            tab_buttons[i]->on_toggled.disconnect(tab_button_conn_ids_[i]);
+        }
+    }
+    tab_button_conn_ids_.clear();
     tab_titles.clear();
     tab_disabled_states.clear();
     button_container->remove_all_children();
@@ -315,18 +336,22 @@ void TabBar::create_tab_button(const std::string &title, bool disabled) {
     button->set_toggle_mode(true);
 
     const size_t new_index = tab_buttons.size();
-    Button *raw_button = button.get();
-    button->on_toggled.connect([this, raw_button](const bool toggled) {
+    std::weak_ptr<Button> weak_button = button;
+    tab_button_conn_ids_.push_back(button->on_toggled.connect([this, weak_button](const bool toggled) {
         if (!toggled) {
             return;
         }
+        auto target_button = weak_button.lock();
+        if (!target_button) {
+            return;
+        }
         for (size_t i = 0; i < tab_buttons.size(); ++i) {
-            if (tab_buttons[i].get() == raw_button) {
+            if (tab_buttons[i] == target_button) {
                 set_current_tab(static_cast<uint32_t>(i));
                 break;
             }
         }
-    });
+    }));
 
     button_container->add_child(button);
     tab_buttons.push_back(button);

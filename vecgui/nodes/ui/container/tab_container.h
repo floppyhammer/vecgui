@@ -11,6 +11,7 @@ namespace vecgui {
 class TabContainer : public Container {
 public:
     TabContainer();
+    ~TabContainer() override;
 
     void adjust_layout() override;
     void calc_minimum_size() override;
@@ -36,6 +37,7 @@ protected:
     void sync_tabs_from_children();
 
     std::shared_ptr<TabBar> tab_bar;
+    SignalConnectionId tab_bar_changed_conn_id_ = 0;
 };
 
 } // namespace vecgui

@@ -98,7 +98,6 @@ std::shared_ptr<TreeItem> Tree::create_item(const std::shared_ptr<TreeItem> &par
     }
 
     auto item = std::make_shared<TreeItem>(context);
-    item->parent = parent.get();
     item->set_text(text);
     parent->add_child(item);
 
@@ -265,7 +264,7 @@ TreeItem::TreeItem(GuiContext *context) {
             tree->queue_relayout();
         }
     };
-    collapse_button->on_triggered.connect(callback);
+    collapse_button_conn_id_ = collapse_button->on_triggered.connect(callback);
 
     container = std::make_shared<HBoxContainer>();
     container->set_separation(0);
@@ -277,6 +276,13 @@ TreeItem::TreeItem(GuiContext *context) {
     collapse_button->set_container_sizing_v(ContainerSizingFlag::Fill);
 
     theme_selected.bg_color = ColorU(100, 100, 100, 150);
+}
+
+TreeItem::~TreeItem() {
+    if (collapse_button) {
+        collapse_button->on_triggered.disconnect(collapse_button_conn_id_);
+    }
+    collapse_button_conn_id_ = 0;
 }
 
 void TreeItem::update_collapse_button_state() {
@@ -299,6 +305,8 @@ void TreeItem::update_collapse_button_state() {
 }
 
 uint32_t TreeItem::add_child(const std::shared_ptr<TreeItem> &item) {
+    assert(item && item.get() != this && item->parent == nullptr);
+
     item->parent = this;
     children.push_back(item);
     update_collapse_button_state();
@@ -309,7 +317,7 @@ uint32_t TreeItem::add_child(const std::shared_ptr<TreeItem> &item) {
         tree->queue_relayout();
     }
 
-    return children.size() - 1;
+    return static_cast<uint32_t>(children.size() - 1);
 }
 
 std::shared_ptr<TreeItem> TreeItem::get_child(uint32_t idx) {
@@ -376,9 +384,15 @@ void TreeItem::set_tree(Tree *p_tree) {
 }
 
 void TreeItem::detach_from_tree() {
-    if (tree && attached_to_tree_) {
-        tree->remove_embedded_child(container.get());
-        attached_to_tree_ = false;
+    if (tree) {
+        if (tree->selected_item == this) {
+            selected = false;
+            tree->selected_item = nullptr;
+        }
+        if (attached_to_tree_) {
+            tree->remove_embedded_child(container.get());
+            attached_to_tree_ = false;
+        }
     }
     tree = nullptr;
     for (auto &child : children) {

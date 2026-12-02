@@ -18,6 +18,7 @@ class MarginContainer;
 class TextEdit : public NodeUi {
 public:
     TextEdit();
+    ~TextEdit() override;
 
     void set_text(std::string new_text) const;
 
@@ -70,6 +71,9 @@ private:
     uint32_t calculate_caret_index(Vec2F local_cursor_position_to_label);
 
     Vec2F calculate_caret_position(int32_t caret_index);
+
+    SignalConnectionId cursor_entered_conn_id_ = 0;
+    SignalConnectionId cursor_exited_conn_id_ = 0;
 };
 
 } // namespace vecgui

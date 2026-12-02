@@ -18,7 +18,7 @@ MenuButton::MenuButton() {
 
     menu->set_visibility(false);
 
-    on_triggered.connect([this] {
+    triggered_conn_id_ = on_triggered.connect([this] {
         if (menu->get_item_count() == 0) {
             return;
         }
@@ -28,8 +28,17 @@ MenuButton::MenuButton() {
         menu->set_visibility(true);
     });
 
-    auto callback = [this](uint32_t item_index) { when_item_selected(item_index); };
-    menu->on_item_selected.connect(callback);
+    menu_item_selected_conn_id_ =
+        menu->on_item_selected.connect([this](uint32_t item_index) { when_item_selected(item_index); });
+}
+
+MenuButton::~MenuButton() {
+    on_triggered.disconnect(triggered_conn_id_);
+    triggered_conn_id_ = 0;
+    if (menu) {
+        menu->on_item_selected.disconnect(menu_item_selected_conn_id_);
+    }
+    menu_item_selected_conn_id_ = 0;
 }
 
 std::weak_ptr<PopupMenu> MenuButton::get_popup_menu() const {

@@ -39,7 +39,7 @@ Button::Button() {
 
     add_embedded_child(margin_container);
 
-    on_cursor_entered.connect([this] {
+    cursor_entered_conn_id_ = on_cursor_entered.connect([this] {
         if (disabled_ || !is_globally_input_enabled()) {
             return;
         }
@@ -50,12 +50,19 @@ Button::Button() {
         }
     });
 
-    on_cursor_exited.connect([this] {
+    cursor_exited_conn_id_ = on_cursor_exited.connect([this] {
         hovered = false;
         if (auto context = get_context()) {
             // context->input_server->set_cursor(get_window_index(), CursorShape::Arrow);
         }
     });
+}
+
+Button::~Button() {
+    on_cursor_entered.disconnect(cursor_entered_conn_id_);
+    cursor_entered_conn_id_ = 0;
+    on_cursor_exited.disconnect(cursor_exited_conn_id_);
+    cursor_exited_conn_id_ = 0;
 }
 
 void Button::calc_minimum_size() {

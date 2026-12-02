@@ -18,6 +18,7 @@ class Button : public NodeUi {
 
 public:
     Button();
+    ~Button() override;
 
     void input(InputEvent &event) override;
 
@@ -133,6 +134,9 @@ protected:
     void notify_toggled(bool toggled);
 
     void on_ready() override;
+
+    SignalConnectionId cursor_entered_conn_id_ = 0;
+    SignalConnectionId cursor_exited_conn_id_ = 0;
 };
 
 class ToggleButtonGroup {

@@ -43,17 +43,24 @@ TextEdit::TextEdit() {
 
     set_text("Enter text");
 
-    on_cursor_entered.connect([this] {
+    cursor_entered_conn_id_ = on_cursor_entered.connect([this] {
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::IBeam);
         }
     });
 
-    on_cursor_exited.connect([this] {
+    cursor_exited_conn_id_ = on_cursor_exited.connect([this] {
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::Arrow);
         }
     });
+}
+
+TextEdit::~TextEdit() {
+    on_cursor_entered.disconnect(cursor_entered_conn_id_);
+    cursor_entered_conn_id_ = 0;
+    on_cursor_exited.disconnect(cursor_exited_conn_id_);
+    cursor_exited_conn_id_ = 0;
 }
 
 void TextEdit::set_text(std::string new_text) const {

@@ -28,6 +28,7 @@ class MarginContainer;
 class PopupMenu : public NodeUi {
 public:
     PopupMenu();
+    ~PopupMenu() override;
 
     bool is_top_level_overlay() const override {
         return true;
@@ -80,6 +81,7 @@ private:
     std::shared_ptr<MarginContainer> margin_container_;
 
     std::vector<std::shared_ptr<Button>> items_;
+    std::vector<SignalConnectionId> item_conn_ids_;
 
     std::vector<std::string> meta_;
 

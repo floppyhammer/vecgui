@@ -63,13 +63,13 @@ std::string get_node_type_name(NodeType type);
 class SceneTree;
 
 /// Position-independent, window-independent base node.
-class Node {
+class Node : public std::enable_shared_from_this<Node> {
     friend class SceneTree;
 
 public:
     std::string name;
 
-    virtual ~Node() = default;
+    virtual ~Node();
 
     /// Called at first time entering the tree.
     virtual void ready();
@@ -141,7 +141,13 @@ public:
 
     void remove_child(size_t index);
 
+    bool remove_child(const std::shared_ptr<Node> &child);
+
     void remove_all_children();
+
+    void detach();
+
+    bool reparent(const std::shared_ptr<Node> &new_parent, uint32_t index = 0xFFFFFFFFu);
 
     virtual bool is_ui_node() const;
 
@@ -233,6 +239,8 @@ protected:
     void release_subtree_focus();
 
     void flush_self_pending();
+
+    bool can_attach_child(const std::shared_ptr<Node> &new_child) const;
 
     struct PendingChild {
         std::shared_ptr<Node> node;

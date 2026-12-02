@@ -15,6 +15,13 @@ Slider::Slider() {
     focus_mode = FocusMode::All;
 }
 
+Slider::~Slider() {
+    on_cursor_entered.disconnect(cursor_entered_conn_id_);
+    cursor_entered_conn_id_ = 0;
+    on_cursor_exited.disconnect(cursor_exited_conn_id_);
+    cursor_exited_conn_id_ = 0;
+}
+
 void Slider::on_ready() {
     if (auto context = get_context()) {
         auto default_theme = context->default_resource->get_default_theme();
@@ -30,7 +37,7 @@ void Slider::ready() {
 
     on_ready();
 
-    on_cursor_entered.connect([this] {
+    cursor_entered_conn_id_ = on_cursor_entered.connect([this] {
         if (disabled_ || !is_globally_input_enabled()) {
             return;
         }
@@ -44,7 +51,7 @@ void Slider::ready() {
         // }
     });
 
-    on_cursor_exited.connect([this] {
+    cursor_exited_conn_id_ = on_cursor_exited.connect([this] {
         hovered = false;
         if (auto context = get_context()) {
             context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::Arrow);

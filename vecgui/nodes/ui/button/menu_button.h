@@ -10,6 +10,7 @@ class ScrollContainer;
 class MenuButton : public Button {
 public:
     MenuButton();
+    ~MenuButton() override;
 
     std::weak_ptr<PopupMenu> get_popup_menu() const;
 
@@ -33,6 +34,9 @@ protected:
     std::optional<uint32_t> selected_item_index;
 
     std::shared_ptr<PopupMenu> menu;
+
+    SignalConnectionId triggered_conn_id_ = 0;
+    SignalConnectionId menu_item_selected_conn_id_ = 0;
 
     void when_item_selected(uint32_t item_index);
 };

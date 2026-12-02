@@ -14,6 +14,7 @@ endif ()
 option(VECGUI_VULKAN "Use Vulkan instead of OpenGL" ON)
 option(VECGUI_FRIBIDI "Use fribidi instead of icu" ON)
 option(VECGUI_BUILD_EXAMPLES "Build native examples" OFF)
+option(VECGUI_BUILD_TESTS "Build unit tests" OFF)
 option(VECGUI_WINDOW "Build with GLFW dependency and window management" ON)
 
 file(GLOB_RECURSE VECGUI_SRC_FILES CONFIGURE_DEPENDS
@@ -208,4 +209,10 @@ if (VECGUI_BUILD_EXAMPLES)
     add_subdirectory(examples/split_container)
     add_subdirectory(examples/slider)
     add_subdirectory(examples/anchor_flag)
+endif ()
+
+# Build unit tests.
+if (VECGUI_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif ()

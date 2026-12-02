@@ -46,7 +46,9 @@ public:
      * @brief Disconnect a slot by connection ID.
      */
     bool disconnect(SignalConnectionId id) {
-        if (id == 0) return false;
+        if (id == 0) {
+            return false;
+        }
         auto it = std::remove_if(slots_.begin(), slots_.end(), [id](const SlotEntry &entry) {
             return entry.id == id;
         });

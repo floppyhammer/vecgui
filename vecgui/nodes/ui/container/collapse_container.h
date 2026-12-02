@@ -17,6 +17,7 @@ enum class CollapseButtonType {
 class CollapseContainer : public Container {
 public:
     CollapseContainer(CollapseButtonType button_type);
+    ~CollapseContainer() override;
 
     void draw() override;
 
@@ -51,6 +52,7 @@ private:
     bool collapsed_ = false;
 
     std::shared_ptr<Button> collapse_button_;
+    SignalConnectionId collapse_button_conn_id_ = 0;
 
     float title_bar_height_ = 32;
     float margin_ = 8;
