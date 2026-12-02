@@ -412,17 +412,40 @@ void Button::on_ready() {
 
 void ToggleButtonGroup::notify_toggled(const Button *toggled_button) {
     // Un-toggle other buttons.
-    for (auto &b : buttons) {
-        b.lock()->set_toggled(b.lock().get() == toggled_button);
+    for (auto &w : buttons) {
+        if (auto b = w.lock()) {
+            b->set_toggled(b.get() == toggled_button);
+        }
     }
 }
 
 void ToggleButtonGroup::add_button(const std::weak_ptr<Button> &new_button) {
-    new_button.lock()->group = this;
-    buttons.push_back(new_button);
+    if (auto b = new_button.lock()) {
+        b->group = this;
+        buttons.push_back(new_button);
+    }
+}
+
+void ToggleButtonGroup::remove_button(const Button *button) {
+    std::erase_if(buttons, [button](const std::weak_ptr<Button> &w) {
+        auto b = w.lock();
+        if (!b) {
+            return true;
+        }
+        if (b.get() == button) {
+            b->group = nullptr;
+            return true;
+        }
+        return false;
+    });
 }
 
 void ToggleButtonGroup::clear_buttons() {
+    for (auto &w : buttons) {
+        if (auto b = w.lock()) {
+            b->group = nullptr;
+        }
+    }
     buttons.clear();
 }
 

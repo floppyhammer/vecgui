@@ -21,20 +21,6 @@ TabBar::TabBar() {
     tab_button_group = std::make_shared<ToggleButtonGroup>();
 }
 
-void TabBar::update(double dt) {
-    NodeUi::update(dt);
-
-    if (tabs_dirty) {
-        reload_tab_buttons();
-        tabs_dirty = false;
-    }
-
-    if (current_tab_changed && current_tab.has_value() && *current_tab < tab_buttons.size()) {
-        tab_buttons[*current_tab]->set_toggled(true);
-        current_tab_changed = false;
-    }
-}
-
 void TabBar::after_update(double dt) {
     NodeUi::after_update(dt);
 
@@ -140,13 +126,16 @@ void TabBar::draw_indicator() {
 }
 
 uint32_t TabBar::add_tab(const std::string &title) {
-    tab_titles.push_back(title.empty() ? "TAB" : title);
+    std::string resolved_title = title.empty() ? "TAB" : title;
+    tab_titles.push_back(resolved_title);
     tab_disabled_states.push_back(false);
-    tabs_dirty = true;
+    create_tab_button(resolved_title, false);
+    const uint32_t new_index = static_cast<uint32_t>(tab_titles.size() - 1);
     if (!current_tab.has_value()) {
         set_current_tab(0);
     }
-    return static_cast<uint32_t>(tab_titles.size() - 1);
+    queue_relayout();
+    return new_index;
 }
 
 void TabBar::set_tab_title(uint32_t index, const std::string &title) {
@@ -169,7 +158,11 @@ void TabBar::remove_tab(uint32_t index) {
     if (index < tab_titles.size()) {
         tab_titles.erase(tab_titles.begin() + index);
         tab_disabled_states.erase(tab_disabled_states.begin() + index);
-        tabs_dirty = true;
+        if (index < tab_buttons.size()) {
+            tab_button_group->remove_button(tab_buttons[index].get());
+            tab_buttons.erase(tab_buttons.begin() + index);
+            button_container->remove_child(index);
+        }
         if (current_tab.has_value()) {
             if (current_tab.value() == index) {
                 if (tab_titles.empty()) {
@@ -184,15 +177,19 @@ void TabBar::remove_tab(uint32_t index) {
                 set_current_tab(current_tab.value() - 1);
             }
         }
+        queue_relayout();
     }
 }
 
 void TabBar::clear_tabs() {
     tab_titles.clear();
     tab_disabled_states.clear();
+    button_container->remove_all_children();
+    tab_buttons.clear();
+    tab_button_group->clear_buttons();
     current_tab.reset();
     indicator_initialized = false;
-    tabs_dirty = true;
+    queue_relayout();
 }
 
 size_t TabBar::get_tab_count() const {
@@ -209,7 +206,11 @@ void TabBar::set_current_tab(uint32_t index) {
     }
     bool changed = (current_tab != index);
     current_tab = index;
-    current_tab_changed = true;
+    if (index < tab_buttons.size()) {
+        for (size_t i = 0; i < tab_buttons.size(); ++i) {
+            tab_buttons[i]->set_toggled_no_signal(i == index);
+        }
+    }
     if (changed) {
         emit_tab_changed();
     }
@@ -303,42 +304,37 @@ bool TabBar::is_indicator_on_top() const {
     return indicator_on_top;
 }
 
-void TabBar::reload_tab_buttons() {
-    button_container->remove_all_children();
-    tab_buttons.clear();
-    tab_button_group->clear_buttons();
+void TabBar::create_tab_button(const std::string &title, bool disabled) {
+    auto button = std::make_shared<Button>();
+    button->set_pressed_style_to_toggled(true);
+    if (tab_button_min_width.has_value()) {
+        button->set_custom_minimum_size({tab_button_min_width.value(), 0});
+    }
+    button->set_text(title);
+    button->set_disabled(disabled);
+    button->set_toggle_mode(true);
 
-    for (size_t idx = 0; idx < tab_titles.size(); idx++) {
-        auto button = std::make_shared<Button>();
-        button->set_pressed_style_to_toggled(true);
-        if (tab_button_min_width.has_value()) {
-            button->set_custom_minimum_size({tab_button_min_width.value(), 0});
+    const size_t new_index = tab_buttons.size();
+    Button *raw_button = button.get();
+    button->on_toggled.connect([this, raw_button](const bool toggled) {
+        if (!toggled) {
+            return;
         }
-        button->set_text(tab_titles[idx]);
-        if (idx < tab_disabled_states.size()) {
-            button->set_disabled(tab_disabled_states[idx]);
-        }
-
-        button_container->add_child(button);
-        tab_buttons.push_back(button);
-        tab_button_group->add_button(button);
-
-        auto callback = [this, idx](const bool toggled) {
-            if (toggled) {
-                set_current_tab(static_cast<uint32_t>(idx));
+        for (size_t i = 0; i < tab_buttons.size(); ++i) {
+            if (tab_buttons[i].get() == raw_button) {
+                set_current_tab(static_cast<uint32_t>(i));
+                break;
             }
-        };
-        button->on_toggled.connect(callback);
-        button->set_toggle_mode(true);
-    }
+        }
+    });
 
-    if (!current_tab.has_value() && !tab_titles.empty()) {
-        set_current_tab(0);
-    } else if (current_tab.has_value() && *current_tab < tab_buttons.size()) {
-        tab_buttons[*current_tab]->set_toggled(true);
-    }
+    button_container->add_child(button);
+    tab_buttons.push_back(button);
+    tab_button_group->add_button(button);
 
-    button_container->flush_pending_children();
+    if (current_tab.has_value() && *current_tab == new_index) {
+        button->set_toggled_no_signal(true);
+    }
 }
 
 } // namespace vecgui

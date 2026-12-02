@@ -20,7 +20,7 @@ class TreeItem {
     friend class Tree;
 
 public:
-    explicit TreeItem(GuiContext* context);
+    explicit TreeItem(GuiContext *context);
 
     uint32_t add_child(const std::shared_ptr<TreeItem> &item);
 
@@ -32,14 +32,6 @@ public:
 
     TreeItem *get_parent();
 
-    void propagate_input(InputEvent &event, Vec2F global_position);
-
-    void input(InputEvent &event, Vec2F global_position);
-
-    void propagate_draw_(float folding_width, uint32_t depth, float &offset_y);
-
-    void propagate_calc_minimum_size(float folding_width, uint32_t depth, uint32_t &max_depth, Vec2F &minimum_size);
-
     void set_text(const std::string &text);
 
     void set_icon(const std::shared_ptr<Image> &image);
@@ -49,11 +41,18 @@ public:
     void cancel_input_state();
 
 private:
+    void update_collapse_button_state();
+
+    void detach_from_tree();
+
     bool collapsed = false;
     bool selected = false;
+    bool visible_in_tree_ = true;
+    bool attached_to_tree_ = false;
 
-    // Local position in the tree.
-    Vec2F position;
+    // Local position and computed row height in the tree.
+    Vec2F position{};
+    float row_height_ = 0.0f;
 
     std::shared_ptr<Button> collapse_button;
     std::shared_ptr<VectorImage> collapsed_tex, expanded_tex;
@@ -76,11 +75,13 @@ class Tree : public NodeUi {
 public:
     Tree();
 
+    bool ignore_mouse_input_outside_rect() const override {
+        return true;
+    }
+
     void input(InputEvent &event) override;
 
     void cancel_input_state() override;
-
-    void update(double dt) override;
 
     void draw() override;
 
@@ -92,14 +93,24 @@ public:
 
     void set_item_height(float new_item_height);
 
-    float get_item_height();
+    float get_item_height() const;
 
     void calc_minimum_size() override;
+
+    void adjust_layout() override;
+
+    void sync_item_visibility_recursive(TreeItem *item, bool visible);
 
 protected:
     void on_ready() override;
 
 private:
+    void calc_item_minimum_size(TreeItem *item, uint32_t depth, Vec2F &min_size);
+
+    void layout_item(TreeItem *item, uint32_t depth, bool visible, float &offset_y);
+
+    TreeItem *find_item_at_local_y(TreeItem *item, float local_y) const;
+
     float item_height = 32;
 
     std::shared_ptr<TreeItem> root;

@@ -90,19 +90,14 @@ void SplitContainer::calc_minimum_size() {
         if (child->is_ui_node() && child->get_visibility() && valid_count < 2) {
             auto cast_child = dynamic_cast<NodeUi *>(child.get());
             auto child_min_size = cast_child->get_effective_minimum_size();
-            min_size += child_min_size;
+            min_size.x += child_min_size.x;
+            min_size.y = std::max(min_size.y, child_min_size.y);
+            valid_count++;
         }
-        valid_count++;
     }
     min_size.x += grabber_size_;
 
     calculated_minimum_size = min_size;
-}
-
-void SplitContainer::update(const double dt) {
-    Container::update(dt);
-
-    adjust_layout();
 }
 
 void SplitContainer::input(InputEvent &event) {
@@ -137,8 +132,12 @@ void SplitContainer::input(InputEvent &event) {
             }
 
             if (grabber_pressed_pos_.has_value() && valid_local) {
-                split_to_right_length =
+                const float new_split =
                     size.x - (local_pos.x - grabber_pressed_offset.x + grabber_size_ * 0.5f);
+                if (new_split != split_to_right_length) {
+                    split_to_right_length = new_split;
+                    queue_relayout();
+                }
             }
         }
 
@@ -206,11 +205,20 @@ void SplitContainer::draw() {
 }
 
 void SplitContainer::set_separation(const float new_separation) {
+    if (grabber_size_ == new_separation) {
+        return;
+    }
     grabber_size_ = new_separation;
+    queue_relayout();
 }
 
 void SplitContainer::set_split_ratio(const float new_ratio) {
-    split_to_right_length = (1.0f - new_ratio) * size.x;
+    const float new_length = (1.0f - new_ratio) * size.x;
+    if (split_to_right_length == new_length) {
+        return;
+    }
+    split_to_right_length = new_length;
+    queue_relayout();
 }
 
 } // namespace vecgui

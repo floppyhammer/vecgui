@@ -46,17 +46,8 @@ void TabContainer::adjust_layout() {
     }
 }
 
-void TabContainer::update(double dt) {
-    Container::update(dt);
-
-    if (sync_dirty || children.size() != tab_bar->get_tab_count()) {
-        sync_tabs_from_children();
-        sync_dirty = false;
-    }
-
-    if (theme_override_tab_bg.has_value()) {
-        tab_bar->theme_override_tab_bg = theme_override_tab_bg;
-    }
+void TabContainer::on_children_changed() {
+    sync_tabs_from_children();
 }
 
 void TabContainer::calc_minimum_size() {
@@ -90,6 +81,10 @@ void TabContainer::set_current_tab(uint32_t index) {
 }
 
 void TabContainer::draw() {
+    if (theme_override_tab_bg.has_value()) {
+        tab_bar->theme_override_tab_bg = theme_override_tab_bg;
+    }
+
     Container::draw();
 
     auto context = get_context();
@@ -107,16 +102,6 @@ void TabContainer::draw() {
     vs->draw_style_box(theme_bg,
                        global_transform * Transform2::from_translation({0, tab_bar_height}),
                        size - Vec2F{0, tab_bar_height});
-}
-
-void TabContainer::add_child(const std::shared_ptr<Node> &new_child) {
-    Container::add_child(new_child);
-    sync_dirty = true;
-}
-
-void TabContainer::add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t index) {
-    Container::add_child_at_index(new_child, index);
-    sync_dirty = true;
 }
 
 void TabContainer::sync_tabs_from_children() {

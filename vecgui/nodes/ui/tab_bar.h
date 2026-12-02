@@ -29,7 +29,6 @@ public:
         return true;
     }
 
-    void update(double dt) override;
     void after_update(double dt) override;
     void adjust_layout() override;
     void calc_minimum_size() override;
@@ -71,16 +70,14 @@ public:
     std::optional<ColorU> theme_override_indicator_color;
 
 protected:
-    void reload_tab_buttons();
+    void create_tab_button(const std::string &title, bool disabled);
     void emit_tab_changed();
     void draw_indicator();
 
-    bool tabs_dirty = true;
     std::vector<std::string> tab_titles;
     std::vector<bool> tab_disabled_states;
 
     std::optional<uint32_t> current_tab;
-    bool current_tab_changed = false;
 
     TabAlignment tab_alignment = TabAlignment::Left;
 

@@ -139,6 +139,8 @@ class ToggleButtonGroup {
 public:
     void add_button(const std::weak_ptr<Button> &new_button);
 
+    void remove_button(const Button *button);
+
     void clear_buttons();
 
     void notify_toggled(const Button *toggled_button);

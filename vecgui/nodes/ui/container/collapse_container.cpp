@@ -66,17 +66,17 @@ void CollapseContainer::adjust_layout() {
         collapse_button_->set_size({size.x, title_bar_height_});
     }
 
-    // Adjust child size.
-    for (auto &child : children) {
-        if (child->is_ui_node()) {
-            auto child_size = size;
-            child_size -= Vec2F{margin_ * 2, margin_ * 2 + title_bar_height_};
-            auto cast_child = dynamic_cast<NodeUi *>(child.get());
-            cast_child->set_position({margin_, title_bar_height_ + margin_});
-            cast_child->set_size(child_size);
+    // Adjust child size when expanded.
+    if (!collapsed_) {
+        for (auto &child : children) {
+            if (child->is_ui_node()) {
+                auto child_size = size;
+                child_size -= Vec2F{margin_ * 2, margin_ * 2 + title_bar_height_};
+                auto cast_child = dynamic_cast<NodeUi *>(child.get());
+                cast_child->set_position({margin_, title_bar_height_ + margin_});
+                cast_child->set_size(child_size);
+            }
         }
-
-        child->set_visibility(!collapsed_);
     }
 }
 
@@ -97,11 +97,15 @@ void CollapseContainer::set_collapse(bool collapse) {
 
     if (!collapse) {
         this->size = this->size_before_collapse_;
-    }
-
-    if (collapse) {
+    } else {
         this->size_before_collapse_ = this->size;
     }
+
+    for (auto &child : children) {
+        child->set_visibility(!collapsed_);
+    }
+
+    queue_relayout();
 }
 
 bool CollapseContainer::get_collapse() const {
@@ -147,10 +151,10 @@ void CollapseContainer::set_title(std::string title) {
     }
 }
 
-void CollapseContainer::update(double dt) {
-    NodeUi::update(dt);
-
-    adjust_layout();
+void CollapseContainer::on_children_changed() {
+    for (auto &child : children) {
+        child->set_visibility(!collapsed_);
+    }
 }
 
 void CollapseContainer::draw() {

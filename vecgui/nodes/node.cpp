@@ -135,6 +135,43 @@ void Node::add_embedded_child(const std::shared_ptr<Node> &new_child) {
     }
 }
 
+void Node::remove_embedded_child(const Node *child) {
+    if (child == nullptr) {
+        return;
+    }
+
+    auto pending_it = std::find_if(pending_embedded_children.begin(),
+                                   pending_embedded_children.end(),
+                                   [child](const std::shared_ptr<Node> &node) { return node.get() == child; });
+    if (pending_it != pending_embedded_children.end()) {
+        pending_embedded_children.erase(pending_it);
+    }
+
+    auto it = std::find_if(embedded_children.begin(),
+                           embedded_children.end(),
+                           [child](const std::shared_ptr<Node> &node) { return node.get() == child; });
+    if (it == embedded_children.end()) {
+        return;
+    }
+
+    std::shared_ptr<Node> removed = std::move(*it);
+    embedded_children.erase(it);
+
+    removed->parent = nullptr;
+    if (tree_ != nullptr) {
+        SceneTree *old_tree = tree_;
+        removed->set_tree_recursive(nullptr);
+        old_tree->mark_topology_dirty();
+        old_tree->defer_release(std::move(removed));
+    }
+
+    if (this->is_ui_node()) {
+        static_cast<NodeUi *>(this)->queue_relayout();
+    }
+
+    on_children_changed();
+}
+
 void Node::flush_self_pending() {
     ready();
 
@@ -204,6 +241,7 @@ void Node::flush_self_pending() {
         if (tree_ != nullptr) {
             tree_->mark_topology_dirty();
         }
+        on_children_changed();
     }
 }
 
@@ -257,6 +295,8 @@ void Node::remove_child(size_t index) {
     if (this->is_ui_node()) {
         static_cast<NodeUi *>(this)->queue_relayout();
     }
+
+    on_children_changed();
 }
 
 void Node::remove_all_children() {
@@ -280,6 +320,8 @@ void Node::remove_all_children() {
     if (this->is_ui_node()) {
         static_cast<NodeUi *>(this)->queue_relayout();
     }
+
+    on_children_changed();
 }
 
 bool Node::is_ui_node() const {

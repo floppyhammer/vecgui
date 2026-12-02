@@ -12,13 +12,9 @@ class TabContainer : public Container {
 public:
     TabContainer();
 
-    void update(double dt) override;
     void adjust_layout() override;
     void calc_minimum_size() override;
     void draw() override;
-
-    void add_child(const std::shared_ptr<Node> &new_child) override;
-    void add_child_at_index(const std::shared_ptr<Node> &new_child, uint32_t index) override;
 
     std::shared_ptr<TabBar> get_tab_bar() const;
 
@@ -36,12 +32,10 @@ public:
     std::optional<StyleBox> theme_override_bg;
 
 protected:
+    void on_children_changed() override;
     void sync_tabs_from_children();
 
     std::shared_ptr<TabBar> tab_bar;
-
-    // Sync tabs
-    bool sync_dirty = false;
 };
 
 } // namespace vecgui

@@ -98,6 +98,8 @@ public:
 
     void add_embedded_child(const std::shared_ptr<Node> &new_child);
 
+    void remove_embedded_child(const Node *child);
+
     NodeType get_node_type() const;
 
     Node *get_parent() const;
@@ -238,6 +240,9 @@ protected:
     };
 
     virtual void on_ready() {
+    }
+
+    virtual void on_children_changed() {
     }
 
     virtual void on_update(double dt) {

@@ -18,8 +18,6 @@ class CollapseContainer : public Container {
 public:
     CollapseContainer(CollapseButtonType button_type);
 
-    void update(double dt) override;
-
     void draw() override;
 
     void calc_minimum_size() override;
@@ -42,6 +40,7 @@ public:
 
 protected:
     void on_ready() override;
+    void on_children_changed() override;
 
 private:
     void when_collapsed(bool collapsed);
