@@ -189,7 +189,7 @@ void Slider::draw() {
     if (!effectively_disabled && has_focus()) {
         auto theme_focused = StyleBox::simple_outline();
         if (default_theme->slider.styles.contains("focused")) {
-            theme_focused = default_theme->button.styles["focused"];
+            theme_focused = default_theme->slider.styles["focused"];
         }
         vector_server->draw_style_box(theme_focused, global_transform, size);
     }
@@ -209,7 +209,10 @@ void Slider::notify_value_changed(float new_value) {
 }
 
 void Slider::set_range(float start, float end) {
-    assert(range_end_ > range_start_);
+    if (end <= start) {
+        return;
+    }
+
     if (integer_mode_) {
         range_start_ = round(start);
         range_end_ = round(end);
