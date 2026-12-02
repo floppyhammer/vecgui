@@ -185,6 +185,15 @@ std::shared_ptr<Theme> Theme::default_dark() {
         theme->slider.colors["grabber_fill"] = ColorU(200, 200, 200);
         theme->slider.colors["grabber_fill_hovered"] = ColorU(235, 235, 235);
         theme->slider.colors["grabber_fill_pressed"] = ColorU(235, 235, 235, 150);
+
+        {
+            auto style_box = StyleBox();
+            style_box.corner_radius = 8;
+            style_box.border_width = 2;
+            style_box.border_color = theme->accent_color;
+            style_box.bg_color = ColorU(10, 10, 10);
+            theme->slider.styles["focused"] = style_box;
+        }
     }
 
     return theme;
@@ -363,6 +372,15 @@ std::shared_ptr<Theme> Theme::default_light() {
         theme->slider.colors["grabber_fill"] = ColorU(220, 220, 220);
         theme->slider.colors["grabber_fill_hovered"] = ColorU(255, 255, 255);
         theme->slider.colors["grabber_fill_pressed"] = ColorU(255, 255, 255, 150);
+
+        {
+            auto style_box = StyleBox();
+            style_box.corner_radius = 8;
+            style_box.border_width = 2;
+            style_box.border_color = theme->accent_color;
+            style_box.bg_color = ColorU(10, 10, 10);
+            theme->slider.styles["focused"] = style_box;
+        }
     }
 
     return theme;

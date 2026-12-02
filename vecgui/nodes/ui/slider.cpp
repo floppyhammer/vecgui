@@ -183,7 +183,11 @@ void Slider::draw() {
     }
 
     if (!effectively_disabled && has_focus()) {
-        vector_server->draw_circle(grabber_center, 11, 1.5f, false, default_theme->accent_color);
+        auto theme_focused = StyleBox::simple_outline();
+        if (default_theme->slider.styles.contains("focused")) {
+            theme_focused = default_theme->button.styles["focused"];
+        }
+        vector_server->draw_style_box(theme_focused, get_global_transform(), size);
     }
 
     vector_server->draw_circle(

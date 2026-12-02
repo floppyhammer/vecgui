@@ -65,6 +65,7 @@ public:
 
     struct {
         std::map<std::string, ColorU> colors;
+        std::map<std::string, StyleBox> styles;
     } slider;
 };
 
