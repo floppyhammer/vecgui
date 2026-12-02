@@ -114,6 +114,10 @@ struct GlfwData;
 class InputServer {
 public:
     InputServer();
+    ~InputServer();
+
+    InputServer(const InputServer&) = delete;
+    InputServer& operator=(const InputServer&) = delete;
 
     void initialize_window_callbacks(RenderContext* render_context, uint8_t window_index);
 

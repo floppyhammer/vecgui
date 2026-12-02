@@ -2,10 +2,11 @@
 
 #include <pathfinder/prelude.h>
 
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 
-#include "../nodes/proxy_window.h"
 #include "render_server.h"
 
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
@@ -14,8 +15,6 @@
 #endif
 
 namespace vecgui {
-
-static InputServer *g_input_server = nullptr;
 
 std::string cpp11_codepoint_to_utf8(char32_t codepoint) {
     std::string result;
@@ -40,21 +39,30 @@ std::string cpp11_codepoint_to_utf8(char32_t codepoint) {
     return result;
 }
 
+namespace {
+
+struct BoundWindow {
+    std::weak_ptr<Pathfinder::WindowBuilder> window_builder_weak;
+    std::weak_ptr<Pathfinder::Window> pf_window_weak;
+};
+
+} // namespace
+
 struct GlfwData {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
-    GLFWcursor *arrow_cursor;
-    GLFWcursor *ibeam_cursor;
-    GLFWcursor *crosshair_cursor;
-    GLFWcursor *hand_cursor;
-    GLFWcursor *resize_cursor_h;
-    GLFWcursor *resize_cursor_v;
-    GLFWcursor *resize_tlbr_cursor;
-    GLFWcursor *resize_trbl_cursor;
+    GLFWcursor *arrow_cursor = nullptr;
+    GLFWcursor *ibeam_cursor = nullptr;
+    GLFWcursor *crosshair_cursor = nullptr;
+    GLFWcursor *hand_cursor = nullptr;
+    GLFWcursor *resize_cursor_h = nullptr;
+    GLFWcursor *resize_cursor_v = nullptr;
+    GLFWcursor *resize_tlbr_cursor = nullptr;
+    GLFWcursor *resize_trbl_cursor = nullptr;
+    std::unordered_map<GLFWwindow *, BoundWindow> bound_windows;
 #endif
 };
 
 InputServer::InputServer() {
-    g_input_server = this;
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
     glfw_data_ = std::make_shared<GlfwData>();
     // All remaining cursors are destroyed when glfwTerminate is called.
@@ -69,17 +77,52 @@ InputServer::InputServer() {
 #endif
 }
 
+InputServer::~InputServer() {
+#if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
+    if (glfw_data_) {
+        for (auto &[glfw_window, bound] : glfw_data_->bound_windows) {
+            if (!glfw_window) {
+                continue;
+            }
+            auto window_builder = bound.window_builder_weak.lock();
+            auto pf_window = bound.pf_window_weak.lock();
+            if (!window_builder || !pf_window || pf_window->get_glfw_handle() != glfw_window) {
+                continue;
+            }
+            if (pf_window->get_user_pointer() == this) {
+                glfwSetCursorPosCallback(glfw_window, nullptr);
+                glfwSetMouseButtonCallback(glfw_window, nullptr);
+                glfwSetScrollCallback(glfw_window, nullptr);
+                glfwSetKeyCallback(glfw_window, nullptr);
+                glfwSetCharCallback(glfw_window, nullptr);
+                pf_window->set_user_pointer(nullptr);
+            }
+        }
+        glfw_data_->bound_windows.clear();
+    }
+#endif
+}
+
 void InputServer::initialize_window_callbacks(RenderContext *render_context, uint8_t window_index) {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
-    if (!render_context) return;
-    auto window =
-        (GLFWwindow *)render_context->get_window_builder()->get_window(window_index).lock()->get_glfw_handle();
+    if (!render_context || !glfw_data_) return;
+    auto window_builder = render_context->get_window_builder();
+    if (!window_builder) return;
+    auto pf_window_sp = window_builder->get_window(window_index).lock();
+    if (!pf_window_sp) return;
+    auto window = static_cast<GLFWwindow *>(pf_window_sp->get_glfw_handle());
+    if (!window) return;
+
+    pf_window_sp->set_user_pointer(this);
+    glfw_data_->bound_windows[window] = {window_builder, pf_window_sp};
 
     // A lambda function that doesn't capture anything can be implicitly converted to a regular function pointer.
     auto cursor_position_callback = [](GLFWwindow *window, double x_pos, double y_pos) {
         // Mouse position is under the logical coordinates instead of the physical ones.
-
-        auto pf_window = reinterpret_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        auto *pf_window = static_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        if (!pf_window) return;
+        auto *input_server = static_cast<InputServer *>(pf_window->get_user_pointer());
+        if (!input_server) return;
 
     #if defined(__linux__) || defined(_WIN32)
         // Get DPI scale.
@@ -94,8 +137,6 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
         input_event.type = InputEventType::MouseMotion;
         input_event.window_index = pf_window->window_index;
         input_event.args.mouse_motion.position = {(float)x_pos, (float)y_pos};
-        auto input_server = g_input_server;
-        if (!input_server) return;
         input_server->last_cursor_position = input_server->cursor_position;
         input_server->cursor_position = {(float)x_pos, (float)y_pos};
         input_event.args.mouse_motion.relative = input_server->cursor_position - input_server->last_cursor_position;
@@ -104,22 +145,26 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
     glfwSetCursorPosCallback(window, cursor_position_callback);
 
     auto cursor_button_callback = [](GLFWwindow *window, int button, int action, int mods) {
-        auto pf_window = reinterpret_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        auto *pf_window = static_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        if (!pf_window) return;
+        auto *input_server = static_cast<InputServer *>(pf_window->get_user_pointer());
+        if (!input_server) return;
 
         InputEvent input_event{};
         input_event.type = InputEventType::MouseButton;
         input_event.window_index = pf_window->window_index;
         input_event.args.mouse_button.button = button;
         input_event.args.mouse_button.pressed = action == GLFW_PRESS;
-        auto input_server = g_input_server;
-        if (!input_server) return;
         input_event.args.mouse_button.position = input_server->cursor_position;
         input_server->input_queue.push_back(input_event);
     };
     glfwSetMouseButtonCallback(window, cursor_button_callback);
 
     auto cursor_scroll_callback = [](GLFWwindow *window, double x_offset, double y_offset) {
-        auto pf_window = reinterpret_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        auto *pf_window = static_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        if (!pf_window) return;
+        auto *input_server = static_cast<InputServer *>(pf_window->get_user_pointer());
+        if (!input_server) return;
 
         InputEvent input_event{};
         input_event.type = InputEventType::MouseScroll;
@@ -127,17 +172,15 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
         input_event.args.mouse_scroll.x_delta = x_offset;
         input_event.args.mouse_scroll.y_delta = y_offset;
 
-        auto input_server = g_input_server;
-        if (!input_server) return;
         input_server->input_queue.push_back(input_event);
     };
     glfwSetScrollCallback(window, cursor_scroll_callback);
 
     auto key_callback = [](GLFWwindow *window, int key, int scancode, int action, int mods) {
-        auto input_server = g_input_server;
+        auto *pf_window = static_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        if (!pf_window) return;
+        auto *input_server = static_cast<InputServer *>(pf_window->get_user_pointer());
         if (!input_server) return;
-
-        auto pf_window = reinterpret_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
 
         InputEvent input_event{};
         input_event.type = InputEventType::Key;
@@ -231,14 +274,15 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
     glfwSetKeyCallback(window, key_callback);
 
     auto character_callback = [](GLFWwindow *window, unsigned int codepoint) {
-        auto pf_window = reinterpret_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        auto *pf_window = static_cast<Pathfinder::Window *>(glfwGetWindowUserPointer(window));
+        if (!pf_window) return;
+        auto *input_server = static_cast<InputServer *>(pf_window->get_user_pointer());
+        if (!input_server) return;
 
         InputEvent input_event{};
         input_event.type = InputEventType::Text;
         input_event.window_index = pf_window->window_index;
         input_event.args.text.codepoint = codepoint;
-        auto input_server = g_input_server;
-        if (!input_server) return;
         input_server->input_queue.push_back(input_event);
     };
 
@@ -252,7 +296,10 @@ void InputServer::clear_events() {
 
 std::string InputServer::get_clipboard() {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
-    auto chars = glfwGetClipboardString(nullptr);
+    const char *chars = glfwGetClipboardString(nullptr);
+    if (!chars) {
+        return "";
+    }
     return std::string(chars);
 #else
     return "";
@@ -267,9 +314,13 @@ void InputServer::set_clipboard(const std::string &text) {
 
 void InputServer::set_cursor(RenderContext *render_context, uint8_t window_index, CursorShape shape) {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
-    if (!render_context) return;
-    auto window =
-        (GLFWwindow *)render_context->get_window_builder()->get_window(window_index).lock()->get_glfw_handle();
+    if (!render_context || !glfw_data_) return;
+    auto window_builder = render_context->get_window_builder();
+    if (!window_builder) return;
+    auto pf_window = window_builder->get_window(window_index).lock();
+    if (!pf_window) return;
+    auto window = static_cast<GLFWwindow *>(pf_window->get_glfw_handle());
+    if (!window) return;
 
     GLFWcursor *current_cursor{};
 
@@ -327,8 +378,12 @@ void InputServer::set_key_pressed(KeyCode code, bool pressed) {
 void InputServer::set_cursor_captured(RenderContext *render_context, uint8_t window_index, bool captured) {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
     if (!render_context) return;
-    auto window =
-        (GLFWwindow *)render_context->get_window_builder()->get_window(window_index).lock()->get_glfw_handle();
+    auto window_builder = render_context->get_window_builder();
+    if (!window_builder) return;
+    auto pf_window = window_builder->get_window(window_index).lock();
+    if (!pf_window) return;
+    auto window = static_cast<GLFWwindow *>(pf_window->get_glfw_handle());
+    if (!window) return;
 
     glfwSetInputMode(window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 #endif
@@ -337,8 +392,12 @@ void InputServer::set_cursor_captured(RenderContext *render_context, uint8_t win
 void InputServer::hide_cursor(RenderContext *render_context, uint8_t window_index) {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
     if (!render_context) return;
-    auto window =
-        (GLFWwindow *)render_context->get_window_builder()->get_window(window_index).lock()->get_glfw_handle();
+    auto window_builder = render_context->get_window_builder();
+    if (!window_builder) return;
+    auto pf_window = window_builder->get_window(window_index).lock();
+    if (!pf_window) return;
+    auto window = static_cast<GLFWwindow *>(pf_window->get_glfw_handle());
+    if (!window) return;
 
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 #endif
@@ -347,8 +406,12 @@ void InputServer::hide_cursor(RenderContext *render_context, uint8_t window_inde
 void InputServer::restore_cursor(RenderContext *render_context, uint8_t window_index) {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
     if (!render_context) return;
-    auto window =
-        (GLFWwindow *)render_context->get_window_builder()->get_window(window_index).lock()->get_glfw_handle();
+    auto window_builder = render_context->get_window_builder();
+    if (!window_builder) return;
+    auto pf_window = window_builder->get_window(window_index).lock();
+    if (!pf_window) return;
+    auto window = static_cast<GLFWwindow *>(pf_window->get_glfw_handle());
+    if (!window) return;
 
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 #endif
