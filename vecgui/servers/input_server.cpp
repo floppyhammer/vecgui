@@ -50,6 +50,7 @@ struct BoundWindow {
 
 struct GlfwData {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
+    bool cursors_initialized = false;
     GLFWcursor *arrow_cursor = nullptr;
     GLFWcursor *ibeam_cursor = nullptr;
     GLFWcursor *crosshair_cursor = nullptr;
@@ -59,21 +60,28 @@ struct GlfwData {
     GLFWcursor *resize_tlbr_cursor = nullptr;
     GLFWcursor *resize_trbl_cursor = nullptr;
     std::unordered_map<GLFWwindow *, BoundWindow> bound_windows;
+
+    void ensure_cursors() {
+        if (cursors_initialized) {
+            return;
+        }
+        cursors_initialized = true;
+        // All remaining cursors are destroyed when glfwTerminate is called.
+        arrow_cursor = glfwCreateStandardCursor(GLFW_ARROW_CURSOR);
+        ibeam_cursor = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
+        crosshair_cursor = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
+        hand_cursor = glfwCreateStandardCursor(GLFW_HAND_CURSOR);
+        resize_cursor_h = glfwCreateStandardCursor(GLFW_HRESIZE_CURSOR);
+        resize_cursor_v = glfwCreateStandardCursor(GLFW_VRESIZE_CURSOR);
+        resize_tlbr_cursor = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
+        resize_trbl_cursor = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
+    }
 #endif
 };
 
 InputServer::InputServer() {
 #if !defined(ANDROID) && defined(VECGUI_USE_WINDOW)
     glfw_data_ = std::make_shared<GlfwData>();
-    // All remaining cursors are destroyed when glfwTerminate is called.
-    glfw_data_->arrow_cursor = glfwCreateStandardCursor(GLFW_ARROW_CURSOR);
-    glfw_data_->ibeam_cursor = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
-    glfw_data_->crosshair_cursor = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
-    glfw_data_->hand_cursor = glfwCreateStandardCursor(GLFW_HAND_CURSOR);
-    glfw_data_->resize_cursor_h = glfwCreateStandardCursor(GLFW_HRESIZE_CURSOR);
-    glfw_data_->resize_cursor_v = glfwCreateStandardCursor(GLFW_VRESIZE_CURSOR);
-    glfw_data_->resize_tlbr_cursor = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
-    glfw_data_->resize_trbl_cursor = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
 #endif
 }
 
@@ -113,6 +121,7 @@ void InputServer::initialize_window_callbacks(RenderContext *render_context, uin
     auto window = static_cast<GLFWwindow *>(pf_window_sp->get_glfw_handle());
     if (!window) return;
 
+    glfw_data_->ensure_cursors();
     pf_window_sp->set_user_pointer(this);
     glfw_data_->bound_windows[window] = {window_builder, pf_window_sp};
 
@@ -321,6 +330,8 @@ void InputServer::set_cursor(RenderContext *render_context, uint8_t window_index
     if (!pf_window) return;
     auto window = static_cast<GLFWwindow *>(pf_window->get_glfw_handle());
     if (!window) return;
+
+    glfw_data_->ensure_cursors();
 
     GLFWcursor *current_cursor{};
 
