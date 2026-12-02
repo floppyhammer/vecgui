@@ -687,9 +687,11 @@ void Label::draw() {
         }
     }
 
+    const float global_opacity = get_global_opacity();
+
     auto theme_background = theme_override_bg.value_or(default_theme->label.styles["background"]);
 
-    vector_server->draw_style_box(theme_background, global_transform, size, alpha);
+    vector_server->draw_style_box(theme_background, global_transform, size, global_opacity);
 
     auto translation = global_transform * Transform2::from_translation(alignment_shift);
 
@@ -701,7 +703,7 @@ void Label::draw() {
     //    }
 
     vector_server->draw_glyphs(
-        glyphs_, glyph_positions, translation, clip_box, alpha, word_wrap_ ? lines_ : paragraphs_);
+        glyphs_, glyph_positions, translation, clip_box, global_opacity, word_wrap_ ? lines_ : paragraphs_);
 }
 
 void Label::set_horizontal_alignment(Alignment alignment) {

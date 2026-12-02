@@ -27,7 +27,8 @@ class MyNode : public Node {
 
         {
             auto button = std::make_shared<Button>();
-            button->set_icon_normal(std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Node_Button.svg")));
+            button->set_icon_normal(
+                std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Node_Button.svg")));
             button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             vbox_container->add_child(button);
         }

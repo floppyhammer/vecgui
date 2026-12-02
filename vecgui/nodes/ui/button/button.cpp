@@ -231,6 +231,8 @@ void Button::draw() {
         label->set_text_style(text_style);
     }
 
+    const float global_opacity = get_global_opacity();
+
     // Draw style box.
     if (!flat_) {
         StyleBox active_style_box = theme_normal;
@@ -245,16 +247,12 @@ void Button::draw() {
             active_style_box = theme_disabled;
         }
 
-        // Consider modulating.
-        active_style_box.bg_color = ColorU(active_style_box.bg_color.to_f32() * modulate.to_f32());
-        active_style_box.border_color = ColorU(active_style_box.border_color.to_f32() * modulate.to_f32());
-
-        vector_server->draw_style_box(active_style_box, get_global_transform(), size);
+        vector_server->draw_style_box(active_style_box, get_global_transform(), size, global_opacity);
     }
 
     // Draw the focus box on top.
     if (has_focus()) {
-        vector_server->draw_style_box(theme_focused, get_global_transform(), size);
+        vector_server->draw_style_box(theme_focused, get_global_transform(), size, global_opacity);
     }
 
     NodeUi::draw();

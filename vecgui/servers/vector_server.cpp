@@ -161,18 +161,25 @@ void VectorServer::draw_circle(const Transform2 &transform,
     canvas->restore_state();
 }
 
-void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform) {
+void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform, float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
+    }
+
     canvas->save_state();
 
     canvas->set_transform(compute_canvas_transform(transform));
 
-    if (vector_path.fill_color.is_opaque()) {
-        canvas->set_fill_paint(Pathfinder::Paint::from_color(vector_path.fill_color));
+    const ColorU fill_color = vector_path.fill_color.apply_alpha(opacity);
+    if (fill_color.is_visible()) {
+        canvas->set_fill_paint(Pathfinder::Paint::from_color(fill_color));
         canvas->fill_path(vector_path.path2d, Pathfinder::FillRule::Winding);
     }
 
-    if (vector_path.stroke_width > 0) {
-        canvas->set_stroke_paint(Pathfinder::Paint::from_color(vector_path.stroke_color));
+    const ColorU stroke_color = vector_path.stroke_color.apply_alpha(opacity);
+    if (vector_path.stroke_width > 0 && stroke_color.is_visible()) {
+        canvas->set_stroke_paint(Pathfinder::Paint::from_color(stroke_color));
         canvas->set_line_width(vector_path.stroke_width);
         canvas->stroke_path(vector_path.path2d);
     }
@@ -180,34 +187,70 @@ void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform) {
     canvas->restore_state();
 }
 
-void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 &transform) {
+void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 &transform, float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
+    }
+
     canvas->save_state();
 
     canvas->set_transform(compute_canvas_transform(transform));
 
     auto image_data = image.image_data;
+    const RectF dst_rect({}, Vec2F() + image_data->size.to_f32());
 
-    canvas->draw_image(image_data, RectF({}, Vec2F() + image_data->size.to_f32()));
+    if (opacity >= 1.0f) {
+        canvas->draw_image(image_data, dst_rect);
+    } else {
+        auto pattern = Pathfinder::Pattern::from_image(image_data);
+        pattern.apply_transform(canvas->get_transform());
+        auto paint = Pathfinder::Paint::from_pattern(pattern);
+        paint.set_base_color(ColorU::white().apply_alpha(opacity));
+        canvas->set_fill_paint(paint);
+        canvas->fill_rect(dst_rect);
+    }
 
     canvas->restore_state();
 }
 
-void VectorServer::draw_vector_image(VectorImage &image, Transform2 transform) {
-    for (auto &path : image.get_paths()) {
-        draw_path(path, transform);
+void VectorServer::draw_vector_image(VectorImage &image, Transform2 transform, float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
     }
 
-    if (image.get_svg_scene()) {
-        canvas->get_scene()->append_scene(*image.get_svg_scene()->get_scene(), compute_canvas_transform(transform));
+    for (auto &path : image.get_paths()) {
+        draw_path(path, transform, opacity);
+    }
+
+    if (const auto svg_scene = image.get_svg_scene()) {
+        // TODO: Apply opacity once Pathfinder::Scene::append_scene supports an opacity parameter.
+        canvas->get_scene()->append_scene(*svg_scene->get_scene(), compute_canvas_transform(transform));
     }
 }
 
-void VectorServer::draw_render_image(RenderImage &render_image, Transform2 transform) {
+void VectorServer::draw_render_image(RenderImage &render_image, Transform2 transform, float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
+    }
+
     canvas->save_state();
 
     canvas->set_transform(compute_canvas_transform(transform));
 
-    canvas->draw_raw_texture(render_image.get_texture(), RectF({}, render_image.get_size().to_f32()));
+    const RectF dst_rect({}, render_image.get_size().to_f32());
+    if (opacity >= 1.0f) {
+        canvas->draw_raw_texture(render_image.get_texture(), dst_rect);
+    } else {
+        auto pattern = Pathfinder::Pattern::from_raw_texture(render_image.get_texture());
+        pattern.apply_transform(canvas->get_transform());
+        auto paint = Pathfinder::Paint::from_pattern(pattern);
+        paint.set_base_color(ColorU::white().apply_alpha(opacity));
+        canvas->set_fill_paint(paint);
+        canvas->fill_rect(dst_rect);
+    }
 
     canvas->restore_state();
 }
@@ -227,11 +270,16 @@ void VectorServer::draw_render_target(const Pathfinder::RenderTargetId &render_t
     canvas->restore_state();
 }
 
-void VectorServer::draw_style_box(const StyleBox &style_box, Vec2F position, Vec2F size, float alpha) {
-    draw_style_box(style_box, Pathfinder::Transform2::from_translation(position), size, alpha);
+void VectorServer::draw_style_box(const StyleBox &style_box, Vec2F position, Vec2F size, float opacity) {
+    draw_style_box(style_box, Pathfinder::Transform2::from_translation(position), size, opacity);
 }
 
-void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &transform, Vec2F size, float alpha) {
+void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &transform, Vec2F size, float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
+    }
+
     Vec2F stroke_offset;
     if (style_box.border_widths.has_value()) {
         const auto widths = style_box.border_widths.value();
@@ -259,15 +307,19 @@ void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &t
         path.add_rect({{}, size}, style_box.corner_radius);
     }
 
+    const ColorU shadow_color = style_box.shadow_color.apply_alpha(opacity);
+    const ColorU bg_color = style_box.bg_color.apply_alpha(opacity);
+    const ColorU border_color = style_box.border_color.apply_alpha(opacity);
+
     canvas->save_state();
 
-    canvas->set_shadow_color(style_box.shadow_color);
+    canvas->set_shadow_color(shadow_color);
     canvas->set_shadow_blur(style_box.shadow_size);
 
     canvas->set_transform(compute_canvas_transform(transform.translate(stroke_offset)));
 
     // Background.
-    canvas->set_fill_paint(Pathfinder::Paint::from_color(style_box.bg_color.apply_alpha(alpha)));
+    canvas->set_fill_paint(Pathfinder::Paint::from_color(bg_color));
     canvas->fill_path(path, Pathfinder::FillRule::Winding);
 
     // Border.
@@ -276,33 +328,33 @@ void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &t
         if (widths.left > 0) {
             auto line = Pathfinder::Path2d();
             line.add_line({}, Vec2F(0, size.y));
-            canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_box.border_color.apply_alpha(alpha)));
+            canvas->set_stroke_paint(Pathfinder::Paint::from_color(border_color));
             canvas->set_line_width(widths.left);
             canvas->stroke_path(line);
         }
         if (widths.right > 0) {
             auto line = Pathfinder::Path2d();
             line.add_line(Vec2F(size.x, 0), size);
-            canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_box.border_color.apply_alpha(alpha)));
+            canvas->set_stroke_paint(Pathfinder::Paint::from_color(border_color));
             canvas->set_line_width(widths.right);
             canvas->stroke_path(line);
         }
         if (widths.top > 0) {
             auto line = Pathfinder::Path2d();
             line.add_line({}, Vec2F(size.x, 0));
-            canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_box.border_color.apply_alpha(alpha)));
+            canvas->set_stroke_paint(Pathfinder::Paint::from_color(border_color));
             canvas->set_line_width(widths.top);
             canvas->stroke_path(line);
         }
         if (widths.bottom > 0) {
             auto line = Pathfinder::Path2d();
             line.add_line(Vec2F(0, size.y), Vec2F(size.x, size.y));
-            canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_box.border_color.apply_alpha(alpha)));
+            canvas->set_stroke_paint(Pathfinder::Paint::from_color(border_color));
             canvas->set_line_width(widths.bottom);
             canvas->stroke_path(line);
         }
     } else if (style_box.border_width > 0) {
-        canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_box.border_color.apply_alpha(alpha)));
+        canvas->set_stroke_paint(Pathfinder::Paint::from_color(border_color));
         canvas->set_line_width(style_box.border_width);
         canvas->stroke_path(path);
     }
@@ -310,21 +362,28 @@ void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &t
     canvas->restore_state();
 }
 
-void VectorServer::draw_style_line(const StyleLine &style_line, const Vec2F &start, const Vec2F &end) {
-    draw_style_line(style_line, Pathfinder::Transform2(), start, end);
+void VectorServer::draw_style_line(const StyleLine &style_line, const Vec2F &start, const Vec2F &end, float opacity) {
+    draw_style_line(style_line, Pathfinder::Transform2(), start, end, opacity);
 }
 
 void VectorServer::draw_style_line(const StyleLine &style_line,
                                    const Transform2 &transform,
                                    const Vec2F &start,
-                                   const Vec2F &end) {
+                                   const Vec2F &end,
+                                   float opacity) {
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    const ColorU line_color = style_line.color.apply_alpha(opacity);
+    if (!line_color.is_visible()) {
+        return;
+    }
+
     auto path = Pathfinder::Path2d();
     path.add_line(start, end);
 
     canvas->save_state();
 
     canvas->set_transform(compute_canvas_transform(transform));
-    canvas->set_stroke_paint(Pathfinder::Paint::from_color(style_line.color));
+    canvas->set_stroke_paint(Pathfinder::Paint::from_color(line_color));
     canvas->set_line_width(style_line.width);
     canvas->set_line_cap(Pathfinder::LineCap::Round);
     canvas->stroke_path(path);
@@ -343,6 +402,11 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
         return;
     }
 
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity <= 0.0f) {
+        return;
+    }
+
     // Helper: Find which line a glyph belongs to.
     auto get_line_index = [&](int glyph_idx) {
         for (int k = 0; k < (int)lines.size(); ++k) {
@@ -351,18 +415,6 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
             }
         }
         return -1;
-    };
-
-    auto apply_alpha_to_fill = [](std::variant<ColorU, Pathfinder::Gradient> &fill, float alpha) {
-        if (alpha >= 1.0f) return;
-        if (std::holds_alternative<ColorU>(fill)) {
-            std::get<ColorU>(fill) = std::get<ColorU>(fill).apply_alpha(alpha);
-        } else {
-            auto &grad = std::get<Pathfinder::Gradient>(fill);
-            for (auto &stop : grad.get_stops()) {
-                stop.color = stop.color.apply_alpha(alpha);
-            }
-        }
     };
 
     canvas->save_state();
@@ -380,7 +432,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
     // 0. Draw backgrounds.
     for (int i = 0; i < glyphs.size();) {
         if (glyphs[i].skip_drawing || !glyphs[i].style.background_color.is_visible() ||
-            glyphs[i].style.opacity * opacity <= 0.0f) {
+            glyphs[i].style.opacity <= 0.0f) {
             i++;
             continue;
         }

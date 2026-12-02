@@ -108,7 +108,8 @@ void TabContainer::draw() {
 
     vs->draw_style_box(theme_bg,
                        global_transform * Transform2::from_translation({0, tab_bar_height}),
-                       size - Vec2F{0, tab_bar_height});
+                       size - Vec2F{0, tab_bar_height},
+                       get_global_opacity());
 }
 
 void TabContainer::sync_tabs_from_children() {

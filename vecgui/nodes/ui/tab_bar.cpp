@@ -87,7 +87,7 @@ void TabBar::draw() {
 
     auto theme_tab_bg = theme_override_tab_bg.value_or(default_theme->tab_container.styles["tab_background"]);
 
-    vs->draw_style_box(theme_tab_bg, get_global_transform(), size);
+    vs->draw_style_box(theme_tab_bg, get_global_transform(), size, get_global_opacity());
 
     for (const auto &btn : tab_buttons) {
         btn->theme_override_normal = default_theme->tab_container.styles["tab_button_normal"];
@@ -131,7 +131,7 @@ void TabBar::draw_indicator() {
     style.bg_color = color;
     style.corner_radius = 0;
 
-    vs->draw_style_box(style, get_global_transform() * Transform2::from_translation(pos), line_size);
+    vs->draw_style_box(style, get_global_transform() * Transform2::from_translation(pos), line_size, get_global_opacity());
 }
 
 uint32_t TabBar::add_tab(const std::string &title) {

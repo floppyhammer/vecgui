@@ -55,7 +55,7 @@ void PopupMenu::draw() {
 
     auto theme_bg = theme_override_bg.value_or(default_theme->popup_menu.styles["background"]);
 
-    vector_server->draw_style_box(theme_bg, get_global_transform(), size);
+    vector_server->draw_style_box(theme_bg, get_global_transform(), size, get_global_opacity());
 
     for (const auto &item : items_) {
         item->theme_override_normal = default_theme->popup_menu.styles["item_normal"];

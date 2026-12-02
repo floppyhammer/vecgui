@@ -279,6 +279,10 @@ void TextEdit::update(double dt) {
 }
 
 void TextEdit::draw() {
+    if (!visible_) {
+        return;
+    }
+
     auto context = get_context();
     if (!context) {
         return;
@@ -288,6 +292,7 @@ void TextEdit::draw() {
 
     auto global_transform = get_global_transform();
     auto label_transform = label->get_global_transform();
+    const float global_opacity = get_global_opacity();
 
     auto default_theme = context->default_resource->get_default_theme();
 
@@ -314,7 +319,7 @@ void TextEdit::draw() {
         }
 
         if (active_style_box.has_value()) {
-            vector_server->draw_style_box(active_style_box.value(), global_transform, size);
+            vector_server->draw_style_box(active_style_box.value(), global_transform, size, global_opacity);
         }
     }
 
@@ -325,7 +330,7 @@ void TextEdit::draw() {
             auto end = calculate_caret_position(std::max(current_caret_index, selection_start_index));
             auto box_xform = label_transform * Transform2::from_translation(start);
             auto box_size = Vec2F(0, (float)label->get_font_size()) + (end - start);
-            vector_server->draw_style_box(theme_selection, box_xform, box_size);
+            vector_server->draw_style_box(theme_selection, box_xform, box_size, global_opacity);
         }
     }
 
@@ -339,7 +344,7 @@ void TextEdit::draw() {
         auto caret_pos = calculate_caret_position(current_caret_index);
         auto start = caret_pos + Vec2F(0, 3);
         auto end = start + Vec2F(0, label->get_font_size() - 6);
-        vector_server->draw_style_line(theme_caret, label_transform, start, end);
+        vector_server->draw_style_line(theme_caret, label_transform, start, end, global_opacity);
     }
 
     NodeUi::draw();

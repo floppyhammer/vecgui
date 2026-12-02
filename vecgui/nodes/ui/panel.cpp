@@ -29,7 +29,9 @@ void Panel::draw() {
 
     auto theme_panel = theme_override_bg_.value_or(default_theme->panel.styles["background"]);
 
-    vector_server->draw_style_box(theme_panel, get_global_transform(), size);
+    vector_server->draw_style_box(theme_panel, get_global_transform(), size, get_global_opacity());
+
+    NodeUi::draw();
 }
 
 } // namespace vecgui

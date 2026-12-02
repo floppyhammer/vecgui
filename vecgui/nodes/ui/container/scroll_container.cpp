@@ -220,6 +220,7 @@ void ScrollContainer::draw_scroll_bar() {
     const auto global_transform = get_global_transform();
     auto size = get_size();
 
+    const float global_opacity = get_global_opacity();
     float bar_width = 4.0;
 
     // Vertical.
@@ -227,16 +228,20 @@ void ScrollContainer::draw_scroll_bar() {
         auto scroll_bar_pos = Vec2F(size.x - bar_width, 0);
         auto scroll_bar_size = Vec2F(bar_width, size.y);
 
-        vector_server->draw_style_box(
-            theme_scroll_bar, global_transform * Transform2::from_translation(scroll_bar_pos), scroll_bar_size);
+        vector_server->draw_style_box(theme_scroll_bar,
+                                      global_transform * Transform2::from_translation(scroll_bar_pos),
+                                      scroll_bar_size,
+                                      global_opacity);
 
         auto grabber_length = size.y / content_size.y * size.y;
 
         auto grabber_pos = Vec2F(size.x - bar_width, size.y / content_size.y * vscroll);
         auto grabber_size = Vec2F(bar_width, grabber_length);
 
-        vector_server->draw_style_box(
-            theme_scroll_grabber, global_transform * Transform2::from_translation(grabber_pos), grabber_size);
+        vector_server->draw_style_box(theme_scroll_grabber,
+                                      global_transform * Transform2::from_translation(grabber_pos),
+                                      grabber_size,
+                                      global_opacity);
     }
 
     // Horizontal.
@@ -244,16 +249,20 @@ void ScrollContainer::draw_scroll_bar() {
         auto scroll_bar_pos = Vec2F(0, size.y - bar_width);
         auto scroll_bar_size = Vec2F(size.x, bar_width);
 
-        vector_server->draw_style_box(
-            theme_scroll_bar, global_transform * Transform2::from_translation(scroll_bar_pos), scroll_bar_size);
+        vector_server->draw_style_box(theme_scroll_bar,
+                                      global_transform * Transform2::from_translation(scroll_bar_pos),
+                                      scroll_bar_size,
+                                      global_opacity);
 
         auto grabber_length = size.x / content_size.x * size.x;
 
         auto grabber_pos = Vec2F(size.x / content_size.x * hscroll, size.y - bar_width);
         auto grabber_size = Vec2F(grabber_length, bar_width);
 
-        vector_server->draw_style_box(
-            theme_scroll_grabber, global_transform * Transform2::from_translation(grabber_pos), grabber_size);
+        vector_server->draw_style_box(theme_scroll_grabber,
+                                      global_transform * Transform2::from_translation(grabber_pos),
+                                      grabber_size,
+                                      global_opacity);
     }
 }
 

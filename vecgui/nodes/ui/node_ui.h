@@ -234,7 +234,12 @@ public:
 
     virtual void release_focus();
 
-    ColorU get_global_modulate();
+    void set_opacity(float new_opacity);
+
+    float get_opacity() const;
+
+    /// Returns the effective opacity for this node and its subtree (multiplied with UI ancestors).
+    float get_global_opacity() const;
 
     /**
      * Check if the node is a child of a container.
@@ -243,9 +248,6 @@ public:
     bool is_inside_container() const;
 
     Vec2F get_max_child_min_size() const;
-
-    ColorU modulate = ColorU::white();
-    ColorU self_modulate = ColorU::white();
 
     /**
      * Adjust the node's position and size according to the anchor flag.
@@ -330,7 +332,7 @@ protected:
 
     void cursor_exited();
 
-    float alpha = 1.0;
+    float opacity_ = 1.0f;
 
     MouseFilter mouse_filter = MouseFilter::Stop;
 };

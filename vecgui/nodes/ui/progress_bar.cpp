@@ -81,19 +81,24 @@ void ProgressBar::draw() {
         } break;
     }
 
+    const float global_opacity = get_global_opacity();
+
     if (theme_bg.has_value()) {
-        vector_server->draw_style_box(theme_bg.value(), global_transform, size);
+        vector_server->draw_style_box(theme_bg.value(), global_transform, size, global_opacity);
     }
 
     if (theme_progress.has_value()) {
         vector_server->draw_style_box(theme_progress.value(),
                                       global_transform * Transform2::from_translation(start_offset),
-                                      {size.x * ratio, size.y});
+                                      {size.x * ratio, size.y},
+                                      global_opacity);
     }
 
     if (theme_fg.has_value()) {
-        vector_server->draw_style_box(theme_fg.value(), global_transform, size);
+        vector_server->draw_style_box(theme_fg.value(), global_transform, size, global_opacity);
     }
+
+    NodeUi::draw();
 }
 
 void ProgressBar::set_position(Vec2F new_position) {

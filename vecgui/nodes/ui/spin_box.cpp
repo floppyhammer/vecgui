@@ -146,7 +146,7 @@ void SpinBox::draw() {
     active_style_box = has_focus() ? theme_focused : theme_normal;
 
     if (active_style_box.has_value()) {
-        vector_server->draw_style_box(active_style_box.value(), get_global_transform(), size);
+        vector_server->draw_style_box(active_style_box.value(), get_global_transform(), size, get_global_opacity());
     }
 
     NodeUi::draw();

@@ -319,13 +319,14 @@ void GridContainer::draw() {
     }
 
     // Create radial gradient centered at adjusted mouse position
+    const float global_opacity = get_global_opacity();
     auto gradient = Pathfinder::Gradient::radial(
         Pathfinder::LineSegmentF(adjusted_mouse_pos, adjusted_mouse_pos),
         Vec2F(0.0f, glow_radius)
     );
-    gradient.add_color_stop(ColorU{255, 255, 255, 240}, 0.0f);
-    gradient.add_color_stop(ColorU{255, 255, 255, 100}, 0.4f);
-    gradient.add_color_stop(grid_line_color, 1.0f);
+    gradient.add_color_stop(ColorU{255, 255, 255, 240}.apply_alpha(global_opacity), 0.0f);
+    gradient.add_color_stop(ColorU{255, 255, 255, 100}.apply_alpha(global_opacity), 0.4f);
+    gradient.add_color_stop(grid_line_color.apply_alpha(global_opacity), 1.0f);
 
     canvas->save_state();
     canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));

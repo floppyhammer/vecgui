@@ -199,9 +199,16 @@ void SplitContainer::draw() {
             const auto end = start + Vec2F(0, size.y * 0.5f);
 
             const auto default_theme = context->default_resource->get_default_theme();
-            vector_server->draw_line(get_global_transform(), start, end, 2, default_theme->accent_color);
+            vector_server->draw_line(
+                get_global_transform(),
+                start,
+                end,
+                2,
+                default_theme->accent_color.apply_alpha(get_global_opacity()));
         }
     }
+
+    NodeUi::draw();
 }
 
 void SplitContainer::set_separation(const float new_separation) {

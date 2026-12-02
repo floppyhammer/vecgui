@@ -197,13 +197,17 @@ void CollapseContainer::draw() {
     theme_title_bar.border_color = theme_color_;
     theme_bg.border_color = theme_color_;
 
+    const float global_opacity = get_global_opacity();
+
     if (!collapsed_) {
-        vector_server->draw_style_box(theme_bg, global_transform, size);
+        vector_server->draw_style_box(theme_bg, global_transform, size, global_opacity);
     }
 
     auto title_bar_size = size;
     title_bar_size.y = title_bar_height_;
-    vector_server->draw_style_box(theme_title_bar, global_transform, title_bar_size);
+    vector_server->draw_style_box(theme_title_bar, global_transform, title_bar_size, global_opacity);
+
+    NodeUi::draw();
 }
 
 } // namespace vecgui

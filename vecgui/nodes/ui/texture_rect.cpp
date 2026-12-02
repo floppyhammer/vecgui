@@ -98,16 +98,17 @@ void TextureRect::draw() {
         }
 
         auto vector_server = context->vector_server;
+        const float global_opacity = get_global_opacity();
 
         if (texture->get_type() == ImageType::Raster) {
             auto raster_image = static_cast<RasterImage *>(texture.get());
-            vector_server->draw_raster_image(*raster_image, transform);
+            vector_server->draw_raster_image(*raster_image, transform, global_opacity);
         } else if (texture->get_type() == ImageType::Vector) {
             auto vector_image = static_cast<VectorImage *>(texture.get());
-            vector_server->draw_vector_image(*vector_image, transform);
+            vector_server->draw_vector_image(*vector_image, transform, global_opacity);
         } else if (texture->get_type() == ImageType::Render) {
             auto render_image = static_cast<RenderImage *>(texture.get());
-            vector_server->draw_render_image(*render_image, transform);
+            vector_server->draw_render_image(*render_image, transform, global_opacity);
         } else {
             Logger::error("Unsupported texture type!", "vecgui");
         }

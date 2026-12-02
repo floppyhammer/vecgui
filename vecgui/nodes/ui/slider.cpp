@@ -158,19 +158,21 @@ void Slider::draw() {
 
     auto default_theme = context->default_resource->get_default_theme();
 
+    const float global_opacity = get_global_opacity();
     const bool effectively_disabled = disabled_ || !is_globally_input_enabled();
-    const auto apply_disabled_alpha = [effectively_disabled](ColorU color) {
+    const auto apply_color = [effectively_disabled, global_opacity](ColorU color) {
+        float alpha = global_opacity;
         if (effectively_disabled) {
-            color.a_ = static_cast<uint8_t>(color.a_ * 0.4f);
+            alpha *= 0.4f;
         }
-        return color;
+        return color.apply_alpha(alpha);
     };
 
     vector_server->draw_line(global_transform,
                              Vec2F(grabber_margin_, size.y * 0.5f),
                              Vec2F(size.x - grabber_margin_, size.y * 0.5f),
                              4,
-                             apply_disabled_alpha(default_theme->slider.colors["unfilled"]));
+                             apply_color(default_theme->slider.colors["unfilled"]));
 
     const float grabber_pos = ratio_ * (size.x - grabber_margin_ * 2) + grabber_margin_;
 
@@ -178,19 +180,29 @@ void Slider::draw() {
                              Vec2F(grabber_margin_, size.y * 0.5f),
                              Vec2F(grabber_pos, size.y * 0.5f),
                              4,
-                             apply_disabled_alpha(default_theme->slider.colors["filled"]));
+                             apply_color(default_theme->slider.colors["filled"]));
 
     const Vec2F grabber_center = Vec2F(grabber_pos, size.y * 0.5f);
 
     if (!effectively_disabled && pressed) {
         vector_server->draw_circle(
-            global_transform, grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill_pressed"]);
+            global_transform,
+            grabber_center,
+            8,
+            0,
+            true,
+            default_theme->slider.colors["grabber_fill_pressed"].apply_alpha(global_opacity));
     } else if (!effectively_disabled && (hovered || has_focus())) {
         vector_server->draw_circle(
-            global_transform, grabber_center, 8, 0, true, default_theme->slider.colors["grabber_fill_hovered"]);
+            global_transform,
+            grabber_center,
+            8,
+            0,
+            true,
+            default_theme->slider.colors["grabber_fill_hovered"].apply_alpha(global_opacity));
     } else {
         vector_server->draw_circle(
-            global_transform, grabber_center, 8, 0, true, apply_disabled_alpha(default_theme->slider.colors["grabber_fill"]));
+            global_transform, grabber_center, 8, 0, true, apply_color(default_theme->slider.colors["grabber_fill"]));
     }
 
     if (!effectively_disabled && has_focus()) {
@@ -198,11 +210,11 @@ void Slider::draw() {
         if (default_theme->slider.styles.contains("focused")) {
             theme_focused = default_theme->slider.styles["focused"];
         }
-        vector_server->draw_style_box(theme_focused, global_transform, size);
+        vector_server->draw_style_box(theme_focused, global_transform, size, global_opacity);
     }
 
     vector_server->draw_circle(
-        global_transform, grabber_center, 8, 3, false, apply_disabled_alpha(default_theme->slider.colors["grabber_border"]));
+        global_transform, grabber_center, 8, 3, false, apply_color(default_theme->slider.colors["grabber_border"]));
 
     NodeUi::draw();
 }

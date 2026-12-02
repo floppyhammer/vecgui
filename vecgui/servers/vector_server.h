@@ -47,28 +47,32 @@ public:
                      bool fill,
                      ColorU color);
 
-    void draw_path(VectorPath &vector_path, Transform2 transform);
+    void draw_path(VectorPath &vector_path, Transform2 transform, float opacity = 1.0f);
 
-    void draw_raster_image(const RasterImage &image, const Transform2 &transform);
+    void draw_raster_image(const RasterImage &image, const Transform2 &transform, float opacity = 1.0f);
 
-    void draw_vector_image(VectorImage &image, Transform2 transform);
+    void draw_vector_image(VectorImage &image, Transform2 transform, float opacity = 1.0f);
 
-    void draw_render_image(RenderImage &image, Transform2 transform);
+    void draw_render_image(RenderImage &image, Transform2 transform, float opacity = 1.0f);
 
     void draw_render_target(const Pathfinder::RenderTargetId &render_target_id,
                             const Transform2 &transform,
                             Vec2F logical_size);
 
-    void draw_style_box(const StyleBox &style_box, Vec2F position, Vec2F size, float alpha = 1.0f);
+    void draw_style_box(const StyleBox &style_box, Vec2F position, Vec2F size, float opacity = 1.0f);
 
-    void draw_style_box(const StyleBox &style_box, const Transform2 &transform, Vec2F size, float alpha = 1.0f);
+    void draw_style_box(const StyleBox &style_box, const Transform2 &transform, Vec2F size, float opacity = 1.0f);
 
-    void draw_style_line(const StyleLine &style_line, const Vec2F &start, const Vec2F &end);
+    void draw_style_line(const StyleLine &style_line,
+                         const Vec2F &start,
+                         const Vec2F &end,
+                         float opacity = 1.0f);
 
     void draw_style_line(const StyleLine &style_line,
                          const Transform2 &transform,
                          const Vec2F &start,
-                         const Vec2F &end);
+                         const Vec2F &end,
+                         float opacity = 1.0f);
 
     /**
      * @param transform
@@ -81,7 +85,7 @@ public:
                      std::vector<Vec2F> &glyph_positions,
                      const Transform2 &transform,
                      const RectF &clip_box,
-                     float alpha = 1.0f,
+                     float opacity = 1.0f,
                      const std::vector<Line> &lines = {});
 
     std::shared_ptr<Pathfinder::SvgScene> load_svg(const GuiContext *context,

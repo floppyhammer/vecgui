@@ -35,16 +35,18 @@ void Tree::draw() {
     }
 
     auto vector_server = context->vector_server;
+    const float global_opacity = get_global_opacity();
 
     const auto &active_bg = has_focus() ? theme_bg_focused : theme_bg;
     if (active_bg.has_value()) {
-        vector_server->draw_style_box(active_bg.value(), get_global_transform(), size);
+        vector_server->draw_style_box(active_bg.value(), get_global_transform(), size, global_opacity);
     }
 
     if (selected_item != nullptr && selected_item->visible_in_tree_ && selected_item->row_height_ > 0.0f) {
         vector_server->draw_style_box(selected_item->theme_selected,
                                       get_global_transform() * Transform2::from_translation({0.0f, selected_item->position.y}),
-                                      {size.x, selected_item->row_height_});
+                                      {size.x, selected_item->row_height_},
+                                      global_opacity);
     }
 }
 
@@ -253,7 +255,7 @@ TreeItem::TreeItem(GuiContext *context) {
     collapse_button->set_icon_expand(true);
     collapse_button->set_custom_minimum_size({24, 24});
     collapse_button->set_flat(true);
-    collapse_button->modulate = ColorU::transparent_black();
+    collapse_button->set_opacity(0.0f);
 
     auto callback = [this] {
         collapsed = !collapsed;
@@ -288,7 +290,7 @@ TreeItem::~TreeItem() {
 void TreeItem::update_collapse_button_state() {
     if (children.empty()) {
         // Keep button layout slot while making it non-interactive and invisible.
-        collapse_button->modulate = ColorU::transparent_black();
+        collapse_button->set_opacity(0.0f);
         collapse_button->set_icon_normal(nullptr);
         collapse_button->set_mouse_filter(MouseFilter::Ignore);
         collapse_button->set_focus_mode(FocusMode::None);
@@ -297,7 +299,7 @@ void TreeItem::update_collapse_button_state() {
         }
         collapse_button->cancel_input_state();
     } else {
-        collapse_button->modulate = ColorU::white();
+        collapse_button->set_opacity(1.0f);
         collapse_button->set_icon_normal(collapsed ? collapsed_tex : expanded_tex);
         collapse_button->set_mouse_filter(MouseFilter::Stop);
         collapse_button->set_focus_mode(FocusMode::Click);

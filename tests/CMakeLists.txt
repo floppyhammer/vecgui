@@ -1,5 +1,5 @@
 add_executable(vecgui-tests
-        test_ownership_and_signal.cpp
+        tests.cpp
 )
 
 target_link_libraries(vecgui-tests PRIVATE vecgui)

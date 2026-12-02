@@ -63,7 +63,7 @@ void NodeUi::draw() {
 
         auto global_transform = get_global_transform();
 
-        vector_server->draw_style_box(debug_box.value(), global_transform, size);
+        vector_server->draw_style_box(debug_box.value(), global_transform, size, get_global_opacity());
     }
 }
 
@@ -436,13 +436,21 @@ void NodeUi::release_focus() {
     }
 }
 
-ColorU NodeUi::get_global_modulate() {
+void NodeUi::set_opacity(float new_opacity) {
+    opacity_ = std::clamp(new_opacity, 0.0f, 1.0f);
+}
+
+float NodeUi::get_opacity() const {
+    return opacity_;
+}
+
+float NodeUi::get_global_opacity() const {
     if (parent && parent->is_ui_node()) {
-        auto cast_parent = static_cast<NodeUi *>(parent);
-        return ColorU(modulate.to_f32() * cast_parent->get_global_modulate().to_f32());
+        const auto *cast_parent = static_cast<const NodeUi *>(parent);
+        return opacity_ * cast_parent->get_global_opacity();
     }
 
-    return ColorU::white();
+    return opacity_;
 }
 
 bool NodeUi::is_inside_container() const {

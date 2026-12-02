@@ -1,13 +1,20 @@
+#include <cmath>
 #include <iostream>
 #include <memory>
 
 #include "vecgui/common/signal.h"
 #include "vecgui/nodes/node.h"
+#include "vecgui/nodes/ui/button/button.h"
 #include "vecgui/nodes/ui/button/menu_button.h"
 #include "vecgui/nodes/ui/container/collapse_container.h"
 #include "vecgui/nodes/ui/container/tab_container.h"
+#include "vecgui/nodes/ui/label.h"
+#include "vecgui/nodes/ui/panel.h"
 #include "vecgui/nodes/ui/popup_menu.h"
+#include "vecgui/nodes/ui/progress_bar.h"
+#include "vecgui/nodes/ui/slider.h"
 #include "vecgui/nodes/ui/tab_bar.h"
+#include "vecgui/nodes/ui/text_edit.h"
 #include "vecgui/nodes/ui/tree.h"
 #include "vecgui/resources/default_resource.h"
 #include "vecgui/scene_tree.h"
@@ -195,11 +202,61 @@ void test_signal_and_widget_lifetimes() {
     r1_btn->on_triggered.emit();
 }
 
+void test_opacity_propagation() {
+    auto near = [](float a, float b) { return std::abs(a - b) < 1e-5f; };
+
+    SceneTree tree(nullptr);
+
+    auto root_panel = std::make_shared<Panel>();
+    EXPECT_TRUE(near(root_panel->get_opacity(), 1.0f));
+    EXPECT_TRUE(near(root_panel->get_global_opacity(), 1.0f));
+
+    // Opacity is clamped to [0.0f, 1.0f].
+    root_panel->set_opacity(-0.5f);
+    EXPECT_TRUE(near(root_panel->get_opacity(), 0.0f));
+    root_panel->set_opacity(1.5f);
+    EXPECT_TRUE(near(root_panel->get_opacity(), 1.0f));
+
+    root_panel->set_opacity(0.5f);
+    tree.get_root()->add_child(root_panel);
+    tree.process(0.016);
+
+    // Root UI node (parent is RenderTarget, not a UI node) preserves its own opacity.
+    EXPECT_TRUE(near(root_panel->get_opacity(), 0.5f));
+    EXPECT_TRUE(near(root_panel->get_global_opacity(), 0.5f));
+
+    // Child UI node multiplies with parent UI node's opacity.
+    auto child_btn = std::make_shared<Button>();
+    child_btn->set_opacity(0.5f);
+    root_panel->add_child(child_btn);
+    tree.process(0.016);
+
+    EXPECT_TRUE(near(child_btn->get_opacity(), 0.5f));
+    EXPECT_TRUE(near(child_btn->get_global_opacity(), 0.25f));
+
+    // Embedded child (Button -> MarginContainer -> HBoxContainer -> Label) inherits Button's global opacity.
+    auto label = std::dynamic_pointer_cast<Label>(
+        child_btn->get_embedded_children_ref()[0]->get_children_ref()[0]->get_children_ref()[1]);
+    EXPECT_TRUE(label != nullptr);
+    EXPECT_TRUE(near(label->get_opacity(), 1.0f));
+    EXPECT_TRUE(near(label->get_global_opacity(), 0.25f));
+
+    // Non-UI Node breaks UI opacity inheritance (e.g. MenuButton -> Node -> PopupMenu).
+    auto non_ui = std::make_shared<Node>();
+    auto isolated_panel = std::make_shared<Panel>();
+    isolated_panel->set_opacity(0.75f);
+    root_panel->add_child(non_ui);
+    non_ui->add_child(isolated_panel);
+    tree.process(0.016);
+    EXPECT_TRUE(near(isolated_panel->get_global_opacity(), 0.75f));
+}
+
 } // namespace
 
 int main() {
     test_node_ownership_reparent_and_pending();
     test_signal_and_widget_lifetimes();
+    test_opacity_propagation();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }
