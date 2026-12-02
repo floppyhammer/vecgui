@@ -191,7 +191,7 @@ std::shared_ptr<Theme> Theme::default_dark() {
             style_box.corner_radius = 8;
             style_box.border_width = 2;
             style_box.border_color = theme->accent_color;
-            style_box.bg_color = ColorU(10, 10, 10);
+            style_box.bg_color = ColorU::transparent_black();
             theme->slider.styles["focused"] = style_box;
         }
     }
@@ -378,7 +378,7 @@ std::shared_ptr<Theme> Theme::default_light() {
             style_box.corner_radius = 8;
             style_box.border_width = 2;
             style_box.border_color = theme->accent_color;
-            style_box.bg_color = ColorU(10, 10, 10);
+            style_box.bg_color = ColorU::transparent_black();
             theme->slider.styles["focused"] = style_box;
         }
     }
