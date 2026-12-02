@@ -100,6 +100,10 @@ hb_script_t to_harfbuzz_script(Script script) {
 }
 
 std::vector<std::pair<Script, Pathfinder::Range>> get_text_script(const std::u32string &utf32_text) {
+    if (utf32_text.empty()) {
+        return {};
+    }
+
     std::vector<Script> scripts;
 
     for (auto &codepoint : utf32_text) {
@@ -864,6 +868,12 @@ void Font::get_glyphs(TextServer *text_server,
         int para_start = para_ranges_unicode[para_index].start;
         int para_end = para_ranges_unicode[para_index].end;
         int para_length = para_end - para_start;
+        if (para_length <= 0) {
+            Line para{};
+            para.glyph_ranges = {glyphs.size(), glyphs.size()};
+            paragraphs.push_back(para);
+            continue;
+        }
 
         auto para_text_u32 = text_u32.substr(para_start, para_length);
         auto para_text = utf32_to_utf8(para_text_u32);
@@ -872,6 +882,13 @@ void Font::get_glyphs(TextServer *text_server,
         std::vector<FriBidiChar> fribidi_in_char(FRIBIDI_MAX_STR_LEN);
         const FriBidiStrIndex fribidi_len = fribidi_charset_to_unicode(
             FRIBIDI_CHAR_SET_UTF8, para_text.c_str(), para_text.size(), fribidi_in_char.data());
+
+        if (fribidi_len <= 0) {
+            Line para{};
+            para.glyph_ranges = {glyphs.size(), glyphs.size()};
+            paragraphs.push_back(para);
+            continue;
+        }
 
         assert(fribidi_len < FRIBIDI_MAX_STR_LEN && fribidi_len == para_text_u32.size());
         fribidi_in_char.resize(fribidi_len);
@@ -919,13 +936,14 @@ void Font::get_glyphs(TextServer *text_server,
 
         std::vector<Pathfinder::Range> logical_para_runs;
         std::vector<signed char> logical_para_levels;
-        {
+        if (!embedding_level_list.empty()) {
             signed char current_level = embedding_level_list[0];
             logical_para_levels.push_back(current_level);
 
             int new_run_start_idx = 0;
+            const int run_limit = std::min<int>(para_length, (int)embedding_level_list.size());
 
-            for (int char_idx = 0; char_idx < para_length; char_idx++) {
+            for (int char_idx = 0; char_idx < run_limit; char_idx++) {
                 signed char level = embedding_level_list[char_idx];
                 if (level != current_level) {
                     logical_para_runs.push_back({(uint32_t)new_run_start_idx, (uint32_t)char_idx});
@@ -936,7 +954,7 @@ void Font::get_glyphs(TextServer *text_server,
                 }
             }
 
-            logical_para_runs.push_back({(uint32_t)new_run_start_idx, (uint32_t)para_end});
+            logical_para_runs.push_back({(uint32_t)new_run_start_idx, (uint32_t)run_limit});
         }
 
         // Reorder runs from logical to visual.
