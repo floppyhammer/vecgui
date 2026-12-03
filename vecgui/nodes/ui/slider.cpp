@@ -172,7 +172,7 @@ void Slider::draw() {
                              Vec2F(grabber_margin_, size.y * 0.5f),
                              Vec2F(size.x - grabber_margin_, size.y * 0.5f),
                              4,
-                             apply_color(default_theme->slider.colors["unfilled"]));
+                             apply_color(default_theme->slider.unfilled));
 
     const float grabber_pos = ratio_ * (size.x - grabber_margin_ * 2) + grabber_margin_;
 
@@ -180,7 +180,7 @@ void Slider::draw() {
                              Vec2F(grabber_margin_, size.y * 0.5f),
                              Vec2F(grabber_pos, size.y * 0.5f),
                              4,
-                             apply_color(default_theme->slider.colors["filled"]));
+                             apply_color(default_theme->slider.filled));
 
     const Vec2F grabber_center = Vec2F(grabber_pos, size.y * 0.5f);
 
@@ -191,7 +191,7 @@ void Slider::draw() {
             8,
             0,
             true,
-            default_theme->slider.colors["grabber_fill_pressed"].apply_alpha(global_opacity));
+            default_theme->slider.grabber_fill_pressed.apply_alpha(global_opacity));
     } else if (!effectively_disabled && (hovered || has_focus())) {
         vector_server->draw_circle(
             global_transform,
@@ -199,22 +199,18 @@ void Slider::draw() {
             8,
             0,
             true,
-            default_theme->slider.colors["grabber_fill_hovered"].apply_alpha(global_opacity));
+            default_theme->slider.grabber_fill_hovered.apply_alpha(global_opacity));
     } else {
         vector_server->draw_circle(
-            global_transform, grabber_center, 8, 0, true, apply_color(default_theme->slider.colors["grabber_fill"]));
+            global_transform, grabber_center, 8, 0, true, apply_color(default_theme->slider.grabber_fill));
     }
 
     if (!effectively_disabled && has_focus()) {
-        auto theme_focused = StyleBox::simple_outline();
-        if (default_theme->slider.styles.contains("focused")) {
-            theme_focused = default_theme->slider.styles["focused"];
-        }
-        vector_server->draw_style_box(theme_focused, global_transform, size, global_opacity);
+        vector_server->draw_style_box(default_theme->slider.focused, global_transform, size, global_opacity);
     }
 
     vector_server->draw_circle(
-        global_transform, grabber_center, 8, 3, false, apply_color(default_theme->slider.colors["grabber_border"]));
+        global_transform, grabber_center, 8, 3, false, apply_color(default_theme->slider.grabber_border));
 
     NodeUi::draw();
 }

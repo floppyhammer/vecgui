@@ -503,6 +503,31 @@ void test_text_edit_newline_layout_in_container() {
     EXPECT_TRUE(near(te_wrap->get_size().y, line_h + 8.0f));
 }
 
+void test_modern_themes() {
+    auto verify_theme = [](const std::shared_ptr<Theme> &theme) {
+        EXPECT_TRUE(theme != nullptr);
+        EXPECT_TRUE(theme->button.normal.corner_radius > 0.0f);
+        EXPECT_TRUE(theme->button.text.is_visible());
+        EXPECT_TRUE(theme->label.text.is_visible());
+        EXPECT_TRUE(theme->panel.background.bg_color.is_visible());
+        EXPECT_TRUE(theme->text_edit.caret.width > 0.0f);
+        EXPECT_TRUE(theme->progress_bar.fill.bg_color.is_visible());
+    };
+
+    auto dark = Theme::modern_dark();
+    auto light = Theme::modern_light();
+    verify_theme(dark);
+    verify_theme(light);
+    verify_theme(Theme::default_dark());
+    verify_theme(Theme::default_light());
+
+    DefaultResource default_res;
+    default_res.set_default_theme(dark);
+    EXPECT_EQ(default_res.get_default_theme(), dark);
+    default_res.set_default_theme(light);
+    EXPECT_EQ(default_res.get_default_theme(), light);
+}
+
 } // namespace
 
 int main() {
@@ -511,6 +536,7 @@ int main() {
     test_opacity_propagation();
     test_multiline_text_edit_and_tree_signals();
     test_text_edit_newline_layout_in_container();
+    test_modern_themes();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

@@ -104,7 +104,7 @@ void TabContainer::draw() {
     auto tab_bar_height = tab_bar->get_effective_minimum_size().y;
     auto default_theme = context->default_resource->get_default_theme();
 
-    auto theme_bg = theme_override_bg.value_or(default_theme->tab_container.styles["background"]);
+    auto theme_bg = theme_override_bg.value_or(default_theme->tab_container.background);
 
     vs->draw_style_box(theme_bg,
                        global_transform * Transform2::from_translation({0, tab_bar_height}),

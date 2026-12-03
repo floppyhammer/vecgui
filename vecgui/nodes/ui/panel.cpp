@@ -27,7 +27,7 @@ void Panel::draw() {
 
     auto default_theme = context->default_resource->get_default_theme();
 
-    auto theme_panel = theme_override_bg_.value_or(default_theme->panel.styles["background"]);
+    auto theme_panel = theme_override_bg_.value_or(default_theme->panel.background);
 
     vector_server->draw_style_box(theme_panel, get_global_transform(), size, get_global_opacity());
 

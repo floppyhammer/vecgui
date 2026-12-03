@@ -690,7 +690,7 @@ void Label::draw() {
 
     if (!text_style_.has_value() && spans_.empty() && !glyphs_.empty()) {
         TextStyle theme_style;
-        theme_style.set_fill_color(default_theme->label.colors["text"]);
+        theme_style.set_fill_color(default_theme->label.text);
         if (!(glyphs_.front().style == theme_style)) {
             for (auto &glyph : glyphs_) {
                 glyph.style = theme_style;
@@ -700,7 +700,7 @@ void Label::draw() {
 
     const float global_opacity = get_global_opacity();
 
-    auto theme_background = theme_override_bg.value_or(default_theme->label.styles["background"]);
+    auto theme_background = theme_override_bg.value_or(default_theme->label.background);
 
     vector_server->draw_style_box(theme_background, global_transform, size, global_opacity);
 
@@ -881,7 +881,7 @@ TextStyle Label::get_text_style() const {
 
     const auto default_theme = context->default_resource->get_default_theme();
     TextStyle text_style;
-    text_style.set_fill_color(default_theme->label.colors["text"]);
+    text_style.set_fill_color(default_theme->label.text);
     return text_style;
 }
 

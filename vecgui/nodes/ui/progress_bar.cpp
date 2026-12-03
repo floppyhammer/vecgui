@@ -2,22 +2,13 @@
 
 #include "../../common/context.h"
 #include "../../common/geometry.h"
+#include "../../resources/default_resource.h"
 #include "../../servers/vector_server.h"
 
 namespace vecgui {
 
 ProgressBar::ProgressBar() {
     type = NodeType::ProgressBar;
-
-    theme_progress = std::optional(StyleBox());
-    theme_progress.value().bg_color = ColorU(199, 84, 80);
-
-    theme_bg = std::optional(StyleBox());
-
-    theme_fg = std::optional(StyleBox());
-    theme_fg->bg_color = ColorU();
-    theme_fg->border_color = ColorU(200, 200, 200, 255);
-    theme_fg->border_width = 2;
 
     // Don't add the label as a child since it's not a normal node but part of the button.
     label = std::make_shared<Label>();
@@ -82,21 +73,22 @@ void ProgressBar::draw() {
     }
 
     const float global_opacity = get_global_opacity();
+    auto default_theme = context->default_resource->get_default_theme();
 
-    if (theme_bg.has_value()) {
-        vector_server->draw_style_box(theme_bg.value(), global_transform, size, global_opacity);
-    }
+    const StyleBox active_bg = theme_bg.value_or(default_theme->progress_bar.background);
+    const StyleBox active_progress = theme_progress.value_or(default_theme->progress_bar.fill);
+    const StyleBox active_fg = theme_fg.value_or(default_theme->progress_bar.foreground);
 
-    if (theme_progress.has_value()) {
-        vector_server->draw_style_box(theme_progress.value(),
+    vector_server->draw_style_box(active_bg, global_transform, size, global_opacity);
+
+    if (ratio > 0.0f) {
+        vector_server->draw_style_box(active_progress,
                                       global_transform * Transform2::from_translation(start_offset),
                                       {size.x * ratio, size.y},
                                       global_opacity);
     }
 
-    if (theme_fg.has_value()) {
-        vector_server->draw_style_box(theme_fg.value(), global_transform, size, global_opacity);
-    }
+    vector_server->draw_style_box(active_fg, global_transform, size, global_opacity);
 
     NodeUi::draw();
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <map>
+#include <memory>
 
 #include "style_box.h"
 #include "../common/context.h"
@@ -17,6 +17,10 @@ public:
 
     static std::shared_ptr<Theme> default_light();
 
+    static std::shared_ptr<Theme> modern_dark();
+
+    static std::shared_ptr<Theme> modern_light();
+
     void load_font(const GuiContext* context, const std::string& font_path);
 
     std::shared_ptr<Font> font;
@@ -26,47 +30,64 @@ public:
     ColorU accent_color;
 
     struct {
-        std::map<std::string, float> constants;
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        ColorU text;
+        ColorU text_disabled;
+        StyleBox normal;
+        StyleBox hovered;
+        StyleBox pressed;
+        StyleBox focused;
+        StyleBox disabled;
     } button;
 
     struct {
-        std::map<std::string, float> constants;
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        ColorU text;
+        StyleBox background;
     } label;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        StyleBox background;
     } panel;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        StyleBox background;
+        StyleBox tab_background;
+        StyleBox tab_button_normal;
+        StyleBox tab_button_pressed;
     } tab_container;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        StyleBox title_bar;
+        StyleBox background;
     } collapse_container;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        StyleBox background;
+        StyleBox item_normal;
+        StyleBox item_hovered;
     } popup_menu;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        StyleBox normal;
+        StyleBox focused;
+        StyleBox selection;
         StyleLine caret;
     } text_edit;
 
     struct {
-        std::map<std::string, ColorU> colors;
-        std::map<std::string, StyleBox> styles;
+        ColorU unfilled;
+        ColorU filled;
+        ColorU grabber_border;
+        ColorU grabber_fill;
+        ColorU grabber_fill_hovered;
+        ColorU grabber_fill_pressed;
+        StyleBox focused;
     } slider;
+
+    struct {
+        StyleBox background;
+        StyleBox fill;
+        StyleBox foreground;
+    } progress_bar;
 };
 
 } // namespace vecgui

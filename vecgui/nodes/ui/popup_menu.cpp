@@ -53,12 +53,13 @@ void PopupMenu::draw() {
 
     auto default_theme = context->default_resource->get_default_theme();
 
-    auto theme_bg = theme_override_bg.value_or(default_theme->popup_menu.styles["background"]);
+    auto theme_bg = theme_override_bg.value_or(default_theme->popup_menu.background);
 
     vector_server->draw_style_box(theme_bg, get_global_transform(), size, get_global_opacity());
 
     for (const auto &item : items_) {
-        item->theme_override_normal = default_theme->popup_menu.styles["item_normal"];
+        item->theme_override_normal = default_theme->popup_menu.item_normal;
+        item->theme_override_hovered = default_theme->popup_menu.item_hovered;
     }
 }
 

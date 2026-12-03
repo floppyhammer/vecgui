@@ -203,18 +203,11 @@ void Button::draw() {
     }
 
     auto default_theme = context->default_resource->get_default_theme();
-    auto theme_normal = theme_override_normal.value_or(default_theme->button.styles["normal"]);
-    auto theme_hovered = theme_override_hovered.value_or(default_theme->button.styles["hovered"]);
-    auto theme_pressed = theme_override_pressed.value_or(default_theme->button.styles["pressed"]);
-    StyleBox default_focused = theme_normal;
-    if (default_theme->button.styles.contains("focused")) {
-        default_focused = default_theme->button.styles["focused"];
-    } else {
-        default_focused.border_color = default_theme->accent_color;
-        default_focused.bg_color = ColorU::transparent_black();
-    }
-    auto theme_focused = theme_override_focused.value_or(default_focused);
-    auto theme_disabled = theme_override_disabled.value_or(default_theme->button.styles["disabled"]);
+    auto theme_normal = theme_override_normal.value_or(default_theme->button.normal);
+    auto theme_hovered = theme_override_hovered.value_or(default_theme->button.hovered);
+    auto theme_pressed = theme_override_pressed.value_or(default_theme->button.pressed);
+    auto theme_focused = theme_override_focused.value_or(default_theme->button.focused);
+    auto theme_disabled = theme_override_disabled.value_or(default_theme->button.disabled);
 
     auto vector_server = context->vector_server;
 
@@ -224,7 +217,7 @@ void Button::draw() {
     const bool effectively_disabled = disabled_ || !is_globally_input_enabled();
 
     const ColorU target_text_color =
-        effectively_disabled ? default_theme->button.colors["text_disabled"] : default_theme->button.colors["text"];
+        effectively_disabled ? default_theme->button.text_disabled : default_theme->button.text;
     auto text_style = label->get_text_style();
     if (!std::holds_alternative<ColorU>(text_style.fill) || std::get<ColorU>(text_style.fill) != target_text_color) {
         text_style.set_fill_color(target_text_color);

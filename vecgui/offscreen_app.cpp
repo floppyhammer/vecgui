@@ -37,7 +37,7 @@ OffscreenApp::OffscreenApp(std::shared_ptr<Pathfinder::Device> device,
     vector_server->init(size, device, queue, Pathfinder::RenderMode::Hybrid);
 
     // Initialize resources.
-    default_resource->init(&context, true);
+    default_resource->init(&context);
 
     // Create a SceneTree with a generic RenderTarget as root.
     tree = std::make_unique<SceneTree>(&context);

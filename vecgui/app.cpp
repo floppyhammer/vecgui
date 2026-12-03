@@ -64,7 +64,7 @@ App::App(Vec2I primary_window_size, bool use_vulkan) {
     vector_server->init(primary_window.lock()->get_physical_size(), device, queue, Pathfinder::RenderMode::Hybrid);
 
     // Initialize resources (depends on servers).
-    default_resource->init(&context, true);
+    default_resource->init(&context);
 
     tree = std::make_unique<SceneTree>(&context, primary_window_size);
 }
@@ -118,7 +118,7 @@ App::App(ANativeWindow* native_window, void* asset_manager, Vec2I window_size, b
                         Pathfinder::RenderMode::Hybrid);
 
     // Initialize resources (depends on servers).
-    default_resource->init(&context, true);
+    default_resource->init(&context);
 
     tree = std::make_unique<SceneTree>(&context, window_size);
 

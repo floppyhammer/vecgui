@@ -85,14 +85,14 @@ void TabBar::draw() {
     auto vs = context->vector_server;
     auto default_theme = context->default_resource->get_default_theme();
 
-    auto theme_tab_bg = theme_override_tab_bg.value_or(default_theme->tab_container.styles["tab_background"]);
+    auto theme_tab_bg = theme_override_tab_bg.value_or(default_theme->tab_container.tab_background);
 
     vs->draw_style_box(theme_tab_bg, get_global_transform(), size, get_global_opacity());
 
     for (const auto &btn : tab_buttons) {
-        btn->theme_override_normal = default_theme->tab_container.styles["tab_button_normal"];
+        btn->theme_override_normal = default_theme->tab_container.tab_button_normal;
         btn->theme_override_hovered = btn->theme_override_normal;
-        btn->theme_override_pressed = default_theme->tab_container.styles["tab_button_pressed"];
+        btn->theme_override_pressed = default_theme->tab_container.tab_button_pressed;
     }
 }
 

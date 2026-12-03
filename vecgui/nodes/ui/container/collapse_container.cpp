@@ -181,10 +181,8 @@ void CollapseContainer::draw() {
 
     auto default_theme = context->default_resource->get_default_theme();
 
-    auto theme_title_bar = theme_override_title_bar_.value_or(default_theme->collapse_container.styles["title_bar"]);
-    theme_title_bar.border_width = 2;
-    theme_title_bar.corner_radii = {8, 8, 0, 0};
-    auto theme_bg = theme_override_bg_.value_or(default_theme->collapse_container.styles["background"]);
+    auto theme_title_bar = theme_override_title_bar_.value_or(default_theme->collapse_container.title_bar);
+    auto theme_bg = theme_override_bg_.value_or(default_theme->collapse_container.background);
 
     if (collapsed_) {
         theme_title_bar.bg_color = theme_bg.bg_color;

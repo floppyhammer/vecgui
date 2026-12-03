@@ -10,8 +10,8 @@
 
 namespace vecgui {
 
-void DefaultResource::init(GuiContext* context, const bool dark_mode) {
-    default_theme = dark_mode ? Theme::default_dark() : Theme::default_light();
+void DefaultResource::init(GuiContext* context, const std::shared_ptr<Theme>& theme) {
+    default_theme = theme ? theme : Theme::modern_dark();
 
     default_font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
     assert(default_font);

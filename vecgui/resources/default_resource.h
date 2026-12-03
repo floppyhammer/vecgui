@@ -11,7 +11,7 @@ class DefaultResource {
 public:
     DefaultResource() = default;
 
-    void init(GuiContext* context, bool dark_mode);
+    void init(GuiContext* context, const std::shared_ptr<Theme>& theme = nullptr);
 
     std::shared_ptr<Theme> get_default_theme() {
         return default_theme;
