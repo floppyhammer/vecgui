@@ -295,152 +295,6 @@ std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
 
 } // namespace
 
-std::shared_ptr<Theme> Theme::default_dark() {
-    ThemePalette p;
-    p.accent = ColorU(70, 150, 235);
-    p.text = ColorU(200, 200, 200);
-    p.label_text = ColorU(200, 200, 200);
-    p.text_disabled = ColorU(200, 200, 200, 100);
-
-    p.btn_bg = ColorU(32, 32, 32);
-    p.btn_bg_hovered = ColorU(41, 41, 41);
-    p.btn_bg_pressed = ColorU(45, 45, 45);
-    p.btn_bg_disabled = ColorU(32, 32, 32, 100);
-    p.btn_border = ColorU(67, 67, 67);
-    p.btn_border_hovered = ColorU(67, 67, 67);
-    p.btn_border_disabled = ColorU(67, 67, 67, 150);
-    p.btn_border_width = 2.0f;
-    p.btn_pressed_border_width = 2.0f;
-    p.btn_focused_border_width = 2.0f;
-    p.btn_disabled_border_width = 0.0f;
-    p.btn_disabled_corner_radius = 0.0f;
-
-    p.panel_bg = ColorU(32, 32, 32, 255);
-    p.panel_border = ColorU(75, 75, 75, 100);
-    p.panel_border_width = 2.0f;
-    p.panel_corner_radius = 8.0f;
-    p.panel_shadow_size = 0.0f;
-
-    p.collapse_bg = ColorU(32, 32, 32, 255);
-    p.collapse_border = ColorU(86, 170, 114, 255);
-    p.collapse_border_width = 1.0f;
-
-    p.tab_bg = ColorU(32, 32, 32);
-    p.tab_bar_bg = ColorU(40, 40, 40);
-    p.tab_btn_normal_bg = ColorU(40, 40, 40);
-    p.tab_btn_pressed_bg = ColorU(32, 32, 32);
-    p.tab_border_width = 0.0f;
-    p.tab_corner_radius = 0.0f;
-    p.tab_button_corner_radius = 0.0f;
-
-    p.popup_bg = ColorU(32, 32, 32, 255);
-    p.popup_border = ColorU(75, 75, 75, 100);
-    p.popup_item_hovered = p.accent;
-    p.popup_border_width = 2.0f;
-    p.popup_corner_radius = 8.0f;
-    p.popup_shadow_size = 0.0f;
-    p.popup_item_corner_radius = 0.0f;
-
-    p.input_bg = ColorU(10, 10, 10);
-    p.input_caret = ColorU(200, 200, 200);
-    p.input_selection = p.accent;
-    p.input_border_width = 0.0f;
-    p.input_focused_border_width = 2.0f;
-    p.input_caret_width = 1.5f;
-    p.input_selection_corner_radius = 0.0f;
-
-    p.slider_unfilled = ColorU(85, 85, 85);
-    p.slider_grabber_fill = ColorU(200, 200, 200);
-    p.slider_grabber_hovered = ColorU(235, 235, 235);
-    p.slider_grabber_pressed = ColorU(235, 235, 235, 150);
-    p.slider_focused_border = p.accent;
-    p.slider_focused_border_width = 2.0f;
-
-    p.progress_bg = ColorU(27, 27, 27, 255);
-    p.progress_fill = ColorU(199, 84, 80);
-    p.progress_border = ColorU(200, 200, 200, 255);
-    p.progress_border_width = 2.0f;
-    p.progress_corner_radius = 8.0f;
-
-    p.grid_line_color = ColorU(255, 255, 255, 30);
-    p.grid_line_glow_color = ColorU(255, 255, 255, 240);
-
-    return build_theme(p);
-}
-
-std::shared_ptr<Theme> Theme::default_light() {
-    ThemePalette p;
-    p.accent = ColorU(90, 170, 255);
-    p.text = ColorU(55, 55, 55);
-    p.label_text = ColorU(55, 55, 55);
-    p.text_disabled = ColorU(55, 55, 55, 100);
-
-    p.btn_bg = ColorU(223, 223, 223);
-    p.btn_bg_hovered = ColorU(210, 210, 210);
-    p.btn_bg_pressed = ColorU(210, 210, 210, 255);
-    p.btn_bg_disabled = ColorU(223, 223, 223, 100);
-    p.btn_border = ColorU(188, 188, 188);
-    p.btn_border_hovered = ColorU(188, 188, 188);
-    p.btn_border_disabled = ColorU(188, 188, 188, 150);
-    p.btn_border_width = 2.0f;
-    p.btn_pressed_border_width = 2.0f;
-    p.btn_focused_border_width = 2.0f;
-    p.btn_disabled_border_width = 0.0f;
-    p.btn_disabled_corner_radius = 0.0f;
-
-    p.panel_bg = ColorU(223, 223, 223);
-    p.panel_border = ColorU(180, 180, 180, 100);
-    p.panel_border_width = 2.0f;
-    p.panel_corner_radius = 8.0f;
-    p.panel_shadow_size = 0.0f;
-
-    p.collapse_bg = ColorU(223, 223, 223, 255);
-    p.collapse_border = ColorU(86, 170, 114, 255);
-    p.collapse_border_width = 1.0f;
-
-    p.tab_bg = ColorU(200, 200, 200);
-    p.tab_bar_bg = ColorU(230, 230, 230);
-    p.tab_btn_normal_bg = ColorU(230, 230, 230);
-    p.tab_btn_pressed_bg = ColorU(200, 200, 200);
-    p.tab_border_width = 0.0f;
-    p.tab_corner_radius = 0.0f;
-    p.tab_button_corner_radius = 0.0f;
-
-    p.popup_bg = ColorU(223, 223, 223, 255);
-    p.popup_border = ColorU(180, 180, 180, 100);
-    p.popup_item_hovered = p.accent;
-    p.popup_border_width = 2.0f;
-    p.popup_corner_radius = 8.0f;
-    p.popup_shadow_size = 0.0f;
-    p.popup_item_corner_radius = 0.0f;
-
-    p.input_bg = ColorU(232, 232, 232);
-    p.input_caret = ColorU(55, 55, 55);
-    p.input_selection = p.accent;
-    p.input_border_width = 0.0f;
-    p.input_focused_border_width = 2.0f;
-    p.input_caret_width = 1.5f;
-    p.input_selection_corner_radius = 0.0f;
-
-    p.slider_unfilled = ColorU(170, 170, 170);
-    p.slider_grabber_fill = ColorU(220, 220, 220);
-    p.slider_grabber_hovered = ColorU(255, 255, 255);
-    p.slider_grabber_pressed = ColorU(255, 255, 255, 150);
-    p.slider_focused_border = p.accent;
-    p.slider_focused_border_width = 2.0f;
-
-    p.progress_bg = ColorU(200, 200, 200, 255);
-    p.progress_fill = ColorU(199, 84, 80);
-    p.progress_border = ColorU(140, 140, 140, 255);
-    p.progress_border_width = 2.0f;
-    p.progress_corner_radius = 8.0f;
-
-    p.grid_line_color = ColorU(0, 0, 0, 35);
-    p.grid_line_glow_color = ColorU(0, 0, 0, 140);
-
-    return build_theme(p);
-}
-
 std::shared_ptr<Theme> Theme::modern_dark() {
     ThemePalette p;
     p.accent = ColorU(96, 165, 250);
@@ -490,8 +344,11 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.slider_grabber_pressed = ColorU(219, 234, 254);
     p.slider_focused_border = ColorU(96, 165, 250, 180);
 
-    p.progress_bg = ColorU(39, 44, 54);
+    p.progress_bg = ColorU(30, 34, 43);
     p.progress_fill = p.accent;
+    p.progress_border = ColorU(63, 71, 86);
+    p.progress_border_width = 1.0f;
+    p.progress_corner_radius = 8.0f;
 
     p.grid_line_color = ColorU(148, 163, 184, 38);
     p.grid_line_glow_color = ColorU(96, 165, 250, 210);
@@ -548,8 +405,11 @@ std::shared_ptr<Theme> Theme::modern_light() {
     p.slider_grabber_pressed = ColorU(219, 234, 254);
     p.slider_focused_border = ColorU(37, 99, 235, 180);
 
-    p.progress_bg = ColorU(226, 232, 240);
+    p.progress_bg = ColorU(241, 245, 249);
     p.progress_fill = p.accent;
+    p.progress_border = ColorU(203, 213, 225);
+    p.progress_border_width = 1.0f;
+    p.progress_corner_radius = 8.0f;
 
     p.grid_line_color = ColorU(15, 23, 42, 32);
     p.grid_line_glow_color = ColorU(37, 99, 235, 160);

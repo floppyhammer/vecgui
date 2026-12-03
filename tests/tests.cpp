@@ -258,7 +258,7 @@ void test_opacity_propagation() {
 
 void test_multiline_text_edit_and_tree_signals() {
     DefaultResource default_res;
-    default_res.set_default_theme(Theme::default_dark());
+    default_res.set_default_theme(Theme::modern_dark());
     InputServer input_server;
     FocusManager focus_manager;
     GuiContext ctx;
@@ -349,7 +349,7 @@ void test_text_edit_newline_layout_in_container() {
     auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
 
     DefaultResource default_res;
-    default_res.set_default_theme(Theme::default_dark());
+    default_res.set_default_theme(Theme::modern_dark());
     InputServer input_server;
     FocusManager focus_manager;
     TextServer text_server;
@@ -520,8 +520,6 @@ void test_modern_themes() {
     auto light = Theme::modern_light();
     verify_theme(dark);
     verify_theme(light);
-    verify_theme(Theme::default_dark());
-    verify_theme(Theme::default_light());
 
     DefaultResource default_res;
     default_res.set_default_theme(dark);

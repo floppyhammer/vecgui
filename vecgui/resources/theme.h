@@ -13,10 +13,6 @@ class Theme {
 public:
     Theme() = default;
 
-    static std::shared_ptr<Theme> default_dark();
-
-    static std::shared_ptr<Theme> default_light();
-
     static std::shared_ptr<Theme> modern_dark();
 
     static std::shared_ptr<Theme> modern_light();
