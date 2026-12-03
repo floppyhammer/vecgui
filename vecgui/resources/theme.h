@@ -56,7 +56,6 @@ public:
     } tab_container;
 
     struct {
-        StyleBox title_bar;
         StyleBox background;
     } collapse_container;
 

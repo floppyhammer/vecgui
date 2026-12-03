@@ -38,7 +38,6 @@ struct ThemePalette {
     float panel_corner_radius = 10.0f;
     float panel_shadow_size = 8.0f;
 
-    ColorU collapse_accent = ColorU(86, 170, 114, 255);
     ColorU collapse_bg;
     ColorU collapse_border = ColorU(86, 170, 114, 255);
     float collapse_border_width = 1.0f;
@@ -160,12 +159,6 @@ std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
 
     // Collapse container
     {
-        StyleBox title_bar;
-        title_bar.bg_color = p.collapse_accent;
-        title_bar.border_width = p.collapse_border_width;
-        title_bar.corner_radius = 8.0f;
-        theme->collapse_container.title_bar = title_bar;
-
         StyleBox bg;
         bg.bg_color = p.collapse_bg;
         bg.border_color = p.collapse_border;
@@ -328,7 +321,6 @@ std::shared_ptr<Theme> Theme::default_dark() {
     p.panel_corner_radius = 8.0f;
     p.panel_shadow_size = 0.0f;
 
-    p.collapse_accent = ColorU(86, 170, 114, 255);
     p.collapse_bg = ColorU(32, 32, 32, 255);
     p.collapse_border = ColorU(86, 170, 114, 255);
     p.collapse_border_width = 1.0f;
@@ -402,7 +394,6 @@ std::shared_ptr<Theme> Theme::default_light() {
     p.panel_corner_radius = 8.0f;
     p.panel_shadow_size = 0.0f;
 
-    p.collapse_accent = ColorU(86, 170, 114, 255);
     p.collapse_bg = ColorU(223, 223, 223, 255);
     p.collapse_border = ColorU(86, 170, 114, 255);
     p.collapse_border_width = 1.0f;
@@ -473,9 +464,8 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.panel_border = ColorU(52, 58, 70, 180);
     p.panel_shadow = ColorU(0, 0, 0, 70);
 
-    p.collapse_accent = ColorU(59, 130, 246);
     p.collapse_bg = ColorU(26, 29, 36);
-    p.collapse_border = ColorU(59, 130, 246, 180);
+    p.collapse_border = ColorU(52, 58, 70, 180);
 
     p.tab_bg = ColorU(26, 29, 36);
     p.tab_bar_bg = ColorU(19, 22, 27);
@@ -532,9 +522,8 @@ std::shared_ptr<Theme> Theme::modern_light() {
     p.panel_border = ColorU(226, 232, 240);
     p.panel_shadow = ColorU(15, 23, 42, 20);
 
-    p.collapse_accent = ColorU(59, 130, 246);
     p.collapse_bg = ColorU(255, 255, 255);
-    p.collapse_border = ColorU(59, 130, 246, 180);
+    p.collapse_border = ColorU(226, 232, 240);
 
     p.tab_bg = ColorU(255, 255, 255);
     p.tab_bar_bg = ColorU(241, 245, 249);

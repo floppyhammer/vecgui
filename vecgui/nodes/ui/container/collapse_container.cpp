@@ -11,8 +11,6 @@ namespace vecgui {
 CollapseContainer::CollapseContainer(CollapseButtonType button_type) : button_type_(button_type) {
     type = NodeType::CollapseContainer;
 
-    set_color(ColorU(78, 135, 82));
-
     set_container_sizing_h(ContainerSizingFlag::Fill);
 }
 
@@ -50,7 +48,6 @@ void CollapseContainer::on_ready() {
 
     collapse_button_->set_custom_minimum_size({0, title_bar_height_});
     collapse_button_->set_text(title_);
-    collapse_button_->set_flat(true);
     collapse_button_->set_toggle_mode(true);
     collapse_button_conn_id_ =
         collapse_button_->on_toggled.connect([this](bool p_pressed) { set_collapse(!p_pressed); });
@@ -88,8 +85,8 @@ void CollapseContainer::adjust_layout() {
     }
 }
 
-void CollapseContainer::set_color(ColorU color) {
-    theme_color_ = color;
+void CollapseContainer::set_highlight_color(ColorU color) {
+    highlight_color_ = color;
 }
 
 void CollapseContainer::set_collapse(bool collapse) {
@@ -180,20 +177,10 @@ void CollapseContainer::draw() {
     const auto global_transform = get_global_transform();
 
     auto default_theme = context->default_resource->get_default_theme();
-
-    auto theme_title_bar = theme_override_title_bar_.value_or(default_theme->collapse_container.title_bar);
     auto theme_bg = theme_override_bg_.value_or(default_theme->collapse_container.background);
-
-    if (collapsed_) {
-        theme_title_bar.bg_color = theme_bg.bg_color;
-        theme_title_bar.corner_radii = {8, 8, 8, 8};
-    } else {
-        theme_title_bar.bg_color = theme_color_;
-        theme_title_bar.corner_radii = {8, 8, 0, 0};
+    if (highlight_color_.has_value()) {
+        theme_bg.border_color = highlight_color_.value();
     }
-
-    theme_title_bar.border_color = theme_color_;
-    theme_bg.border_color = theme_color_;
 
     const float global_opacity = get_global_opacity();
 
@@ -201,11 +188,30 @@ void CollapseContainer::draw() {
         vector_server->draw_style_box(theme_bg, global_transform, size, global_opacity);
     }
 
-    auto title_bar_size = size;
-    title_bar_size.y = title_bar_height_;
-    vector_server->draw_style_box(theme_title_bar, global_transform, title_bar_size, global_opacity);
+    if (collapse_button_) {
+        const RectF title_radii = collapsed_ ? RectF{8, 8, 8, 8} : RectF{8, 8, 0, 0};
 
-    NodeUi::draw();
+        auto apply_title_style = [&](StyleBox style) {
+            style.corner_radii = title_radii;
+            if (highlight_color_.has_value()) {
+                style.border_color = highlight_color_.value();
+            }
+            return style;
+        };
+
+        // Do not set focus style.
+        const StyleBox base_normal = theme_override_title_bar_.value_or(default_theme->button.normal);
+        const StyleBox base_hovered = theme_override_title_bar_.value_or(default_theme->button.hovered);
+        const StyleBox base_pressed = theme_override_title_bar_.value_or(default_theme->button.pressed);
+        const StyleBox base_disabled = theme_override_title_bar_.value_or(default_theme->button.disabled);
+
+        collapse_button_->theme_override_normal = apply_title_style(base_normal);
+        collapse_button_->theme_override_hovered = apply_title_style(base_hovered);
+        collapse_button_->theme_override_pressed = apply_title_style(base_pressed);
+        collapse_button_->theme_override_disabled = apply_title_style(base_disabled);
+    }
+
+    Container::draw();
 }
 
 } // namespace vecgui

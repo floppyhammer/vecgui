@@ -27,7 +27,7 @@ public:
 
     void adjust_layout() override;
 
-    void set_color(ColorU color);
+    void set_highlight_color(ColorU color);
 
     void set_collapse(bool collapse);
 
@@ -59,7 +59,7 @@ private:
 
     Vec2F size_before_collapse_;
 
-    ColorU theme_color_ = {};
+    std::optional<ColorU> highlight_color_;
 };
 
 } // namespace vecgui
