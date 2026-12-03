@@ -512,6 +512,8 @@ void test_modern_themes() {
         EXPECT_TRUE(theme->panel.background.bg_color.is_visible());
         EXPECT_TRUE(theme->text_edit.caret.width > 0.0f);
         EXPECT_TRUE(theme->progress_bar.fill.bg_color.is_visible());
+        EXPECT_TRUE(theme->grid_container.line_color.is_visible());
+        EXPECT_TRUE(theme->grid_container.line_glow_color.is_visible());
     };
 
     auto dark = Theme::modern_dark();

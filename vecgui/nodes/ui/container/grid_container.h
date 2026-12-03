@@ -1,7 +1,9 @@
 #pragma once
 
-#include "container.h"
+#include <optional>
 #include <vector>
+
+#include "container.h"
 
 namespace vecgui {
 
@@ -35,7 +37,7 @@ protected:
     bool shrinking = false;
 
     bool show_grid_lines = true;
-    ColorU grid_line_color = {255, 255, 255, 30};
+    std::optional<ColorU> grid_line_color;
     float grid_line_width = 1.0f;
 
     std::vector<float> cached_col_widths;

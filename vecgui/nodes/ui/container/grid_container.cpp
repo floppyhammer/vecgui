@@ -1,6 +1,9 @@
 #include "grid_container.h"
+
 #include <algorithm>
 #include <vector>
+
+#include "../../../resources/default_resource.h"
 
 namespace vecgui {
 
@@ -318,15 +321,19 @@ void GridContainer::draw() {
         current_y += separation;
     }
 
+    auto default_theme = context->default_resource->get_default_theme();
+    const ColorU base_line_color = grid_line_color.value_or(default_theme->grid_container.line_color);
+    const ColorU glow_color = default_theme->grid_container.line_glow_color;
+
     // Create radial gradient centered at adjusted mouse position
     const float global_opacity = get_global_opacity();
     auto gradient = Pathfinder::Gradient::radial(
         Pathfinder::LineSegmentF(adjusted_mouse_pos, adjusted_mouse_pos),
         Vec2F(0.0f, glow_radius)
     );
-    gradient.add_color_stop(ColorU{255, 255, 255, 240}.apply_alpha(global_opacity), 0.0f);
-    gradient.add_color_stop(ColorU{255, 255, 255, 100}.apply_alpha(global_opacity), 0.4f);
-    gradient.add_color_stop(grid_line_color.apply_alpha(global_opacity), 1.0f);
+    gradient.add_color_stop(glow_color.apply_alpha(global_opacity), 0.0f);
+    gradient.add_color_stop(glow_color.apply_alpha(global_opacity * 0.42f), 0.4f);
+    gradient.add_color_stop(base_line_color.apply_alpha(global_opacity), 1.0f);
 
     canvas->save_state();
     canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));

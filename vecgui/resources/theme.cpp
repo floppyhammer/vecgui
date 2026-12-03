@@ -82,6 +82,9 @@ struct ThemePalette {
     ColorU progress_border = ColorU::transparent_black();
     float progress_border_width = 0.0f;
     float progress_corner_radius = 6.0f;
+
+    ColorU grid_line_color;
+    ColorU grid_line_glow_color;
 };
 
 std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
@@ -288,6 +291,12 @@ std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
         theme->progress_bar.foreground = fg;
     }
 
+    // Grid container
+    {
+        theme->grid_container.line_color = p.grid_line_color;
+        theme->grid_container.line_glow_color = p.grid_line_glow_color;
+    }
+
     return theme;
 }
 
@@ -361,6 +370,9 @@ std::shared_ptr<Theme> Theme::default_dark() {
     p.progress_border_width = 2.0f;
     p.progress_corner_radius = 8.0f;
 
+    p.grid_line_color = ColorU(255, 255, 255, 30);
+    p.grid_line_glow_color = ColorU(255, 255, 255, 240);
+
     return build_theme(p);
 }
 
@@ -432,6 +444,9 @@ std::shared_ptr<Theme> Theme::default_light() {
     p.progress_border_width = 2.0f;
     p.progress_corner_radius = 8.0f;
 
+    p.grid_line_color = ColorU(0, 0, 0, 35);
+    p.grid_line_glow_color = ColorU(0, 0, 0, 140);
+
     return build_theme(p);
 }
 
@@ -488,6 +503,9 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.progress_bg = ColorU(39, 44, 54);
     p.progress_fill = p.accent;
 
+    p.grid_line_color = ColorU(148, 163, 184, 38);
+    p.grid_line_glow_color = ColorU(96, 165, 250, 210);
+
     return build_theme(p);
 }
 
@@ -543,6 +561,9 @@ std::shared_ptr<Theme> Theme::modern_light() {
 
     p.progress_bg = ColorU(226, 232, 240);
     p.progress_fill = p.accent;
+
+    p.grid_line_color = ColorU(15, 23, 42, 32);
+    p.grid_line_glow_color = ColorU(37, 99, 235, 160);
 
     return build_theme(p);
 }

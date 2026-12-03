@@ -88,6 +88,11 @@ public:
         StyleBox fill;
         StyleBox foreground;
     } progress_bar;
+
+    struct {
+        ColorU line_color;
+        ColorU line_glow_color;
+    } grid_container;
 };
 
 } // namespace vecgui
