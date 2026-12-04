@@ -1,6 +1,7 @@
 #include "tab_bar.h"
 
 #include <cmath>
+#include <optional>
 
 #include "../../resources/default_resource.h"
 #include "container/scroll_container.h"

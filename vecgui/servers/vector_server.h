@@ -1,6 +1,7 @@
 #pragma once
 
 #include <pathfinder/prelude.h>
+#include <optional>
 
 #include "../common/context.h"
 #include "../common/geometry.h"

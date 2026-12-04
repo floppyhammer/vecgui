@@ -1,3 +1,4 @@
+#include <optional>
 #include "vector_server.h"
 
 #include "../resources/default_resource.h"

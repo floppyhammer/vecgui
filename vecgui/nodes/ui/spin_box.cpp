@@ -2,6 +2,7 @@
 
 #include <iomanip>
 #include <iostream>
+#include <optional>
 
 #include "../../common/context.h"
 #include "../../common/geometry.h"

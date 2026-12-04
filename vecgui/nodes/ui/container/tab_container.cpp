@@ -1,3 +1,4 @@
+#include <optional>
 #include "tab_container.h"
 
 #include "../../../resources/default_resource.h"

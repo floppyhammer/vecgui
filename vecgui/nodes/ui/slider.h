@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 
 #include "../../resources/style_box.h"
 #include "container/box_container.h"

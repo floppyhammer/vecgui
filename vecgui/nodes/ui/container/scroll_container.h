@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include "container.h"
 
 namespace vecgui {

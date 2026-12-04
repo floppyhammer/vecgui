@@ -1,3 +1,4 @@
+#include <optional>
 #include "file_dialog.h"
 
 #include "../common/utils.h"

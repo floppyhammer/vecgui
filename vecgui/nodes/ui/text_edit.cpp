@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <string>
+#include <optional>
 
 #include "../../common/context.h"
 #include "../../common/utils.h"

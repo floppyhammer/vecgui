@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include "../node_ui.h"
 
 namespace vecgui {

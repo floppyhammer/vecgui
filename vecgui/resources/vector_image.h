@@ -3,6 +3,7 @@
 #include <pathfinder/prelude.h>
 
 #include <memory>
+#include <optional>
 
 #include "../common/context.h"
 #include "../common/geometry.h"

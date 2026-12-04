@@ -3,6 +3,7 @@
 #include <cassert>
 #include <stdexcept>
 #include <utility>
+#include <optional>
 
 #include "../common/context.h"
 #include "../common/utils.h"

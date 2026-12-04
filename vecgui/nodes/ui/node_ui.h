@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <vector>
+#include <optional>
 
 #include "../../common/geometry.h"
 #include "../../resources/style_box.h"

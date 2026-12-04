@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include "../../common/geometry.h"
 #include "../../resources/font.h"
