@@ -331,7 +331,7 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.popup_bg = ColorU(30, 34, 43);
     p.popup_border = ColorU(66, 74, 90, 200);
     p.popup_shadow = ColorU(0, 0, 0, 110);
-    p.popup_item_hovered = ColorU(96, 165, 250, 52);
+    p.popup_item_hovered = ColorU(96, 165, 250, 96);
 
     p.input_bg = ColorU(17, 19, 24);
     p.input_border = ColorU(52, 58, 70);
