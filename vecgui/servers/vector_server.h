@@ -31,6 +31,8 @@ public:
 
     void submit_and_clear();
 
+    void clear();
+
     void draw_line(Vec2F start, Vec2F end, float width, ColorU color);
 
     void draw_line(const Transform2 &transform, Vec2F start, Vec2F end, float width, ColorU color);

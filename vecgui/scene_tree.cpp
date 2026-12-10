@@ -44,7 +44,39 @@ void collect_overlays_iterative(Node* target, std::vector<Node*>& overlays, std:
             overlays.push_back(current);
         }
 
-        current->for_each_child_reversed([&work_stack](Node* child) { work_stack.push_back(child); });
+        current->for_each_child_reversed([&work_stack](Node* child) {
+            if (child->is_render_target()) {
+                return;
+            }
+            work_stack.push_back(child);
+        });
+    }
+}
+
+void collect_render_targets_postorder(Node* base,
+                                      std::vector<RenderTarget*>& out_targets,
+                                      std::vector<std::pair<Node*, bool>>& work_stack) {
+    out_targets.clear();
+    if (base == nullptr) {
+        return;
+    }
+
+    work_stack.clear();
+    work_stack.emplace_back(base, false);
+
+    while (!work_stack.empty()) {
+        auto [current, visited] = work_stack.back();
+        work_stack.pop_back();
+
+        if (visited) {
+            if (current->is_render_target()) {
+                out_targets.push_back(static_cast<RenderTarget*>(current));
+            }
+            continue;
+        }
+
+        work_stack.emplace_back(current, true);
+        current->for_each_child_reversed([&work_stack](Node* child) { work_stack.emplace_back(child, false); });
     }
 }
 
@@ -401,41 +433,46 @@ void SceneTree::process(double dt) {
 }
 
 bool SceneTree::render() const {
-    ensure_preorder_cache();
-
-    // Collect all render targets from cached flat preorder list.
-    render_targets_buffer_.clear();
-    for (Node* node : preorder_nodes_) {
-        if (node->is_render_target()) {
-            render_targets_buffer_.push_back(static_cast<RenderTarget*>(node));
-        }
-    }
-
-    // Draw all targets.
-    for (auto* target : render_targets_buffer_) {
-        if (!target->get_visibility()) {
-            continue;
+    if (root != nullptr) {
+        if (context != nullptr && context->render_context != nullptr) {
+            auto device = context->render_context->get_device();
+            auto queue = context->render_context->get_queue();
+            if (device && queue) {
+                device->begin_frame();
+                queue->begin_frame(device->get_current_frame_index());
+            }
         }
 
-        // Get all top-level overlays (e.g. PopupMenu) that belong to this target iteratively.
-        collect_overlays_iterative(target, overlay_nodes_buffer_, work_stack_);
+        // Collect all render targets in post-order (children before parents, left-to-right among siblings)
+        // so offscreen RenderTargets and child windows are rendered before their parent/root target.
+        collect_render_targets_postorder(root.get(), render_targets_buffer_, render_target_work_stack_);
 
-        target->pre_draw_propagation();
-
-        // Collect renderable objects
-        propagate_draw(target);
-
-        // Draw overlays on top
-        for (auto* overlay : overlay_nodes_buffer_) {
-            if (!overlay->get_visibility()) {
+        // Draw all targets.
+        for (auto* target : render_targets_buffer_) {
+            if (!target->get_visibility()) {
                 continue;
             }
 
-            propagate_draw(overlay);
-        }
+            // Get all top-level overlays (e.g. PopupMenu) that belong to this target iteratively.
+            collect_overlays_iterative(target, overlay_nodes_buffer_, work_stack_);
 
-        // Submit render commands
-        target->post_draw_propagation();
+            target->pre_draw_propagation();
+
+            // Collect renderable objects
+            propagate_draw(target);
+
+            // Draw overlays on top
+            for (auto* overlay : overlay_nodes_buffer_) {
+                if (!overlay->get_visibility()) {
+                    continue;
+                }
+
+                propagate_draw(overlay);
+            }
+
+            // Submit render commands
+            target->post_draw_propagation();
+        }
     }
 
 #if defined(VECGUI_USE_WINDOW)

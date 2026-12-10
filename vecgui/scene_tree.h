@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "common/context.h"
@@ -101,6 +102,7 @@ private:
     std::vector<Node*> priority_nodes_buffer_;
     std::vector<std::shared_ptr<Node>> deferred_release_pool_;
     mutable std::vector<RenderTarget*> render_targets_buffer_;
+    mutable std::vector<std::pair<Node*, bool>> render_target_work_stack_;
     mutable std::vector<Node*> overlay_nodes_buffer_;
     // Input buffers.
     std::vector<InputDispatchItem> input_dispatch_buffer_;

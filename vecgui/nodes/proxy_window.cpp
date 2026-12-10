@@ -89,13 +89,13 @@ void ProxyWindow::pre_draw_propagation() {
         vector_target_ = render_context->get_device()->create_texture(
             {physical_size, Pathfinder::TextureFormat::Rgba8Unorm}, "dst texture");
 
-        vector_server->set_canvas_size(physical_size);
-
         std::ostringstream ss;
         ss << "Vector target of window " << (int)window_index_ << " resized to " << physical_size;
         Logger::info(ss.str(), "vecgui");
     }
 
+    // Always restore canvas size in case an earlier RenderTarget changed it this frame.
+    vector_server->set_canvas_size(physical_size);
     vector_server->set_dst_texture(vector_target_);
 }
 
@@ -109,17 +109,16 @@ void ProxyWindow::post_draw_propagation() {
 
     auto window = render_context->get_window_builder()->get_window(window_index_).lock();
     if (!window) {
+        vector_server->clear();
         return;
     }
     auto swap_chain = window->get_swap_chain(render_context->get_device(), Pathfinder::PresentMode::Fifo);
 
     // Acquire next swap chain image.
     if (!swap_chain->acquire_image()) {
+        vector_server->clear();
         return;
     }
-
-    render_context->get_device()->begin_frame();
-    render_context->get_queue()->begin_frame(render_context->get_device()->get_current_frame_index());
 
     // Submit vector commands.
     vector_server->set_dst_texture(vector_target_);

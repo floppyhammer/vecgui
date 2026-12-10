@@ -53,6 +53,13 @@ void VectorServer::submit_and_clear() {
     transform_offset_stack_.clear();
 }
 
+void VectorServer::clear() {
+    if (canvas) {
+        canvas->take_scene();
+    }
+    transform_offset_stack_.clear();
+}
+
 std::shared_ptr<Pathfinder::Canvas> VectorServer::get_canvas() const {
     return canvas;
 }
