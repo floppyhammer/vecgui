@@ -16,8 +16,10 @@
 #include "servers/vector_server.h"
 
 namespace Pathfinder {
+class Blit;
 class Device;
 class Queue;
+class RenderPass;
 class Texture;
 } // namespace Pathfinder
 
@@ -61,6 +63,9 @@ private:
     std::unique_ptr<FocusManager> focus_manager;
 
     GuiContext context;
+
+    std::shared_ptr<Pathfinder::Blit> blit_;
+    std::shared_ptr<Pathfinder::RenderPass> blit_render_pass_;
 };
 
 } // namespace vecgui

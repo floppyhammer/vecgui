@@ -49,6 +49,8 @@ OffscreenApp::OffscreenApp(std::shared_ptr<Pathfinder::Device> device,
 }
 
 OffscreenApp::~OffscreenApp() {
+    blit_.reset();
+    blit_render_pass_.reset();
     tree.reset();
     vector_server->destroy();
     render_context->destroy();
@@ -65,21 +67,29 @@ void OffscreenApp::update(double dt) {
 }
 
 void OffscreenApp::render(std::shared_ptr<Pathfinder::Texture> target_texture) {
-    render_context->get_device()->begin_frame();
-    render_context->get_queue()->begin_frame(render_context->get_device()->get_current_frame_index());
+    tree->render();
 
     auto root_target = std::dynamic_pointer_cast<RenderTarget>(tree->get_root());
+    if (!target_texture || !root_target || !root_target->get_vector_target()) {
+        return;
+    }
 
-    root_target->set_blit_texture(target_texture);
+    auto device = render_context->get_device();
+    auto queue = render_context->get_queue();
+    if (!blit_) {
+        blit_ = std::make_shared<Pathfinder::Blit>(device, queue, target_texture->get_format());
+        blit_render_pass_ = device->create_render_pass(
+            target_texture->get_format(), Pathfinder::AttachmentLoadOp::Load, "blit render pass load");
+    }
 
-    // 2. Setup VectorServer via RenderTarget's logic (sets scale and target)
-    root_target->pre_draw_propagation();
+    auto encoder = device->create_command_encoder("blit encoder");
+    encoder->begin_render_pass(blit_render_pass_, target_texture, ColorF());
+    encoder->set_viewport({{0, 0}, target_texture->get_size()});
+    blit_->set_texture(root_target->get_vector_target());
+    blit_->draw(encoder);
+    encoder->end_render_pass();
 
-    // 3. Collect and draw all nodes.
-    propagate_draw(root_target.get());
-
-    // 4. Submit and clear for this frame.
-    root_target->post_draw_propagation();
+    queue->submit(encoder, nullptr);
 }
 
 void OffscreenApp::set_render_target_size(Vec2I size) {

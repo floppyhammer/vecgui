@@ -31,6 +31,8 @@ public:
 
 protected:
     uint8_t window_index_;
+
+    std::shared_ptr<Pathfinder::Blit> blit_;
 };
 
 } // namespace vecgui

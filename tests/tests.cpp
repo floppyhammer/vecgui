@@ -606,6 +606,98 @@ void test_container_relayout_and_translation_safety() {
     EXPECT_EQ(ts.get_translation("hello"), "hello");
 }
 
+void test_render_target_postorder_scheduling() {
+    class RecordingRenderTarget final : public RenderTarget {
+    public:
+        RecordingRenderTarget(std::string label, std::vector<std::string>& log)
+            : RenderTarget(Vec2I{64, 64}), label_(std::move(label)), log_(log) {}
+
+        void pre_draw_propagation() override {
+            log_.push_back(label_ + ":pre");
+        }
+
+        void draw() override {
+            log_.push_back(label_ + ":draw");
+        }
+
+        void post_draw_propagation() override {
+            log_.push_back(label_ + ":post");
+        }
+
+    private:
+        std::string label_;
+        std::vector<std::string>& log_;
+    };
+
+    class RecordingOverlay final : public Node {
+    public:
+        RecordingOverlay(std::string label, std::vector<std::string>& log)
+            : label_(std::move(label)), log_(log) {}
+
+        bool is_top_level_overlay() const override {
+            return true;
+        }
+
+        void draw() override {
+            log_.push_back(label_ + ":overlay");
+        }
+
+    private:
+        std::string label_;
+        std::vector<std::string>& log_;
+    };
+
+    class RecordingNode final : public Node {
+    public:
+        RecordingNode(std::string label, std::vector<std::string>& log)
+            : label_(std::move(label)), log_(log) {}
+
+        void draw() override {
+            log_.push_back(label_ + ":draw");
+        }
+
+    private:
+        std::string label_;
+        std::vector<std::string>& log_;
+    };
+
+    std::vector<std::string> log;
+    SceneTree tree(nullptr);
+
+    auto rt_a = std::make_shared<RecordingRenderTarget>("rt_a", log);
+    auto rt_b = std::make_shared<RecordingRenderTarget>("rt_b", log);
+    auto overlay_b = std::make_shared<RecordingOverlay>("overlay_b", log);
+    auto container = std::make_shared<RecordingNode>("container", log);
+    auto rt_c = std::make_shared<RecordingRenderTarget>("rt_c", log);
+    auto root_child = std::make_shared<RecordingNode>("root_child", log);
+
+    rt_b->add_child(overlay_b);
+    rt_a->add_child(rt_b);
+    container->add_child(rt_c);
+    tree.get_root()->add_child(rt_a);
+    tree.get_root()->add_child(container);
+    tree.get_root()->add_child(root_child);
+
+    tree.process(0.016);
+    tree.render();
+
+    const std::vector<std::string> expected = {
+        "rt_b:pre",
+        "rt_b:draw",
+        "overlay_b:overlay",
+        "rt_b:post",
+        "rt_a:pre",
+        "rt_a:draw",
+        "rt_a:post",
+        "rt_c:pre",
+        "rt_c:draw",
+        "rt_c:post",
+        "container:draw",
+        "root_child:draw",
+    };
+    EXPECT_EQ(log, expected);
+}
+
 } // namespace
 
 int main() {
@@ -617,6 +709,7 @@ int main() {
     test_modern_themes();
     test_tree_virtualization();
     test_container_relayout_and_translation_safety();
+    test_render_target_postorder_scheduling();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }
