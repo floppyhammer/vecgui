@@ -266,14 +266,19 @@ void VectorServer::draw_render_image(RenderImage &render_image, Transform2 trans
 void VectorServer::draw_render_target(const Pathfinder::RenderTargetId &render_target_id,
                                       const Transform2 &transform,
                                       Vec2F logical_size) {
-    if (!canvas) {
+    if (!canvas || logical_size.x <= 0.0f || logical_size.y <= 0.0f || global_scale_ <= 0.0f) {
         return;
     }
 
     canvas->save_state();
 
     canvas->set_transform(compute_canvas_transform(transform));
-    canvas->draw_render_target(render_target_id, RectF({}, logical_size));
+
+    // The backing RenderTarget texture may be rounded up via ceil() to avoid clipping fractional bounds.
+    // Sample only the exact physical sub-rect corresponding to `logical_size` so pixels map 1:1 without scaling.
+    const RectF src_rect({}, logical_size * global_scale_);
+    const RectF dst_rect({}, logical_size);
+    canvas->draw_sub_render_target(render_target_id, src_rect, dst_rect);
 
     canvas->restore_state();
 }

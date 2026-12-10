@@ -336,7 +336,8 @@ void ScrollContainer::pre_draw_children() {
     }
 #endif
 
-    const auto rt_size = (size * dpi_scale).to_i32();
+    const Vec2F physical_size = size * dpi_scale;
+    const Vec2I rt_size = physical_size.ceil();
     if (rt_size.x <= 0 || rt_size.y <= 0) {
         return;
     }
