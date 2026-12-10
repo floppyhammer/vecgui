@@ -31,8 +31,8 @@ RasterImage::RasterImage(const std::string &path) {
 
     size = {tex_width, tex_height};
 
-    std::vector<ColorU> bytes(tex_width * tex_height * 4);
-    memcpy(bytes.data(), pixels, bytes.size());
+    std::vector<ColorU> bytes(tex_width * tex_height);
+    memcpy(bytes.data(), pixels, bytes.size() * sizeof(ColorU));
     image_data = std::make_shared<Pathfinder::Image>(size, bytes);
 
     // Clean up the original pixel array.
