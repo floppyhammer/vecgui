@@ -316,12 +316,18 @@ void VectorServer::draw_style_box(const StyleBox &style_box, const Transform2 &t
 
     canvas->set_shadow_color(shadow_color);
     canvas->set_shadow_blur(style_box.shadow_size);
+    canvas->set_shadow_offset(style_box.shadow_offset * global_scale_);
 
     canvas->set_transform(compute_canvas_transform(transform.translate(stroke_offset)));
 
     // Background.
     canvas->set_fill_paint(Pathfinder::Paint::from_color(bg_color));
     canvas->fill_path(path, Pathfinder::FillRule::Winding);
+
+    // Reset shadow state so borders do not cast duplicate shadows.
+    canvas->set_shadow_color(ColorU::transparent_black());
+    canvas->set_shadow_blur(0.0f);
+    canvas->set_shadow_offset({});
 
     // Border.
     if (style_box.border_widths.has_value()) {

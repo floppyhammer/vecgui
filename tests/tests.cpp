@@ -8,9 +8,11 @@
 #include "vecgui/nodes/ui/button/menu_button.h"
 #include "vecgui/nodes/ui/container/box_container.h"
 #include "vecgui/nodes/ui/container/collapse_container.h"
+#include "vecgui/nodes/ui/container/grid_container.h"
 #include "vecgui/nodes/ui/container/margin_container.h"
 #include "vecgui/nodes/ui/container/scroll_container.h"
 #include "vecgui/nodes/ui/container/tab_container.h"
+#include "vecgui/servers/translation_server.h"
 #include "vecgui/nodes/ui/label.h"
 #include "vecgui/nodes/ui/panel.h"
 #include "vecgui/nodes/ui/popup_menu.h"
@@ -554,6 +556,56 @@ void test_tree_virtualization() {
     EXPECT_EQ(ui_tree->get_embedded_children_ref().size(), 12u);
 }
 
+void test_container_relayout_and_translation_safety() {
+    SceneTree tree(nullptr);
+
+    auto margin = std::make_shared<MarginContainer>();
+    auto panel = std::make_shared<Panel>();
+    panel->set_custom_minimum_size({40.0f, 30.0f});
+    margin->add_child(panel);
+    tree.get_root()->add_child(margin);
+    tree.process(0.016);
+
+    margin->clear_layout_dirty();
+    margin->set_margin_all(10.0f);
+    EXPECT_TRUE(margin->is_layout_dirty());
+    tree.process(0.016);
+    EXPECT_EQ(margin->get_size().x, 60.0f);
+
+    auto vbox = std::make_shared<VBoxContainer>();
+    auto p1 = std::make_shared<Panel>();
+    auto p2 = std::make_shared<Panel>();
+    p1->set_custom_minimum_size({20.0f, 10.0f});
+    p2->set_custom_minimum_size({20.0f, 10.0f});
+    vbox->add_child(p1);
+    vbox->add_child(p2);
+    tree.get_root()->add_child(vbox);
+    tree.process(0.016);
+
+    vbox->clear_layout_dirty();
+    vbox->set_separation(15.0f);
+    EXPECT_TRUE(vbox->is_layout_dirty());
+
+    auto grid = std::make_shared<GridContainer>();
+    tree.get_root()->add_child(grid);
+    tree.process(0.016);
+    grid->clear_layout_dirty();
+    grid->set_column_limit(3);
+    EXPECT_TRUE(grid->is_layout_dirty());
+
+    auto scroll = std::make_shared<ScrollContainer>();
+    tree.get_root()->add_child(scroll);
+    tree.process(0.016);
+    scroll->clear_layout_dirty();
+    scroll->set_size({300.0f, 200.0f});
+    EXPECT_TRUE(scroll->is_layout_dirty());
+
+    // TranslationServer safely handles missing/empty files without unsigned underflow.
+    TranslationServer ts;
+    ts.load_translations("/nonexistent/path/to/translations.csv");
+    EXPECT_EQ(ts.get_translation("hello"), "hello");
+}
+
 } // namespace
 
 int main() {
@@ -564,6 +616,7 @@ int main() {
     test_text_edit_newline_layout_in_container();
     test_modern_themes();
     test_tree_virtualization();
+    test_container_relayout_and_translation_safety();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }
