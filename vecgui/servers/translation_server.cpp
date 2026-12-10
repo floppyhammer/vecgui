@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "../common/utils.h"
+
 namespace vecgui {
 
 TranslationServer::TranslationServer() = default;
@@ -31,23 +33,34 @@ std::string TranslationServer::get_translation(std::string tag) {
 
 void TranslationServer::load_translations(const std::string& filename) {
     std::ifstream file(filename);
+    if (!file.is_open()) {
+        Logger::error("Failed to open translation file: " + filename, "vecgui");
+        return;
+    }
 
     rapidcsv::SeparatorParams sepParams;
     sepParams.mQuotedLinebreaks = true;
 
-    rapidcsv::Document doc(filename, rapidcsv::LabelParams(), sepParams);
+    rapidcsv::Document doc(file, rapidcsv::LabelParams(), sepParams);
 
-    auto row_count = doc.GetRowCount();
-    auto locale_count = doc.GetColumnCount() - 1;
+    const size_t col_count = doc.GetColumnCount();
+    if (col_count < 2) {
+        return;
+    }
+
+    const size_t row_count = doc.GetRowCount();
+    const size_t locale_count = col_count - 1;
     auto locale_names = doc.GetColumnNames();
 
     for (size_t row_idx = 0; row_idx < row_count; row_idx++) {
         auto row = doc.GetRow<std::string>(row_idx);
+        if (row.empty()) {
+            continue;
+        }
 
-        for (int i = 0; i < locale_count; i++) {
+        const auto& tag = row[0];
+        for (size_t i = 0; i < locale_count && (1 + i) < row.size(); i++) {
             const auto& locale = locale_names[1 + i];
-            const auto& tag = row[0];
-
             db_[locale][tag] = row[1 + i];
         }
     }

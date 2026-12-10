@@ -289,15 +289,23 @@ int32_t ScrollContainer::get_vscroll() const {
 }
 
 void ScrollContainer::enable_hscroll(bool enabled) {
+    if (hscroll_enabled == enabled) {
+        return;
+    }
     hscroll_enabled = enabled;
+    queue_relayout();
 }
 
 void ScrollContainer::enable_vscroll(bool enabled) {
+    if (vscroll_enabled == enabled) {
+        return;
+    }
     vscroll_enabled = enabled;
+    queue_relayout();
 }
 
 void ScrollContainer::set_size(Vec2F new_size) {
-    size = new_size;
+    NodeUi::set_size(new_size);
 }
 
 void ScrollContainer::pre_draw_children() {

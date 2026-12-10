@@ -243,10 +243,16 @@ void BoxContainer::set_separation(float new_separation) {
     }
 
     separation = new_separation;
+    queue_relayout();
 }
 
 void BoxContainer::set_alignment(BoxContainerAlignment new_alignment) {
+    if (alignment == new_alignment) {
+        return;
+    }
+
     alignment = new_alignment;
+    queue_relayout();
 }
 
 } // namespace vecgui

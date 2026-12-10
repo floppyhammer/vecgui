@@ -348,14 +348,23 @@ void GridContainer::set_separation(float new_separation) {
         return;
     }
     separation = new_separation;
+    queue_relayout();
 }
 
 void GridContainer::set_column_limit(uint32_t new_limit) {
+    if (col_limit == new_limit) {
+        return;
+    }
     col_limit = new_limit;
+    queue_relayout();
 }
 
 void GridContainer::set_item_shrinking(bool new_shrinking) {
+    if (shrinking == new_shrinking) {
+        return;
+    }
     shrinking = new_shrinking;
+    queue_relayout();
 }
 
 void GridContainer::set_show_grid_lines(bool show) {
