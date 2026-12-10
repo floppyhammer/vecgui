@@ -640,6 +640,8 @@ void TextEdit::draw() {
         return;
     }
 
+    NodeUi::draw();
+
     auto vector_server = context->vector_server;
 
     auto global_transform = get_global_transform();
@@ -710,9 +712,6 @@ void TextEdit::draw() {
         }
     }
 
-    // Draw text.
-    label->draw();
-
     // Draw blinking caret.
     if (has_focus() && editable) {
         theme_caret.color.a_ = static_cast<uint8_t>(255.0f * std::ceil(std::max(0.0f, std::sin(caret_blink_timer * 5.0f))));
@@ -724,8 +723,6 @@ void TextEdit::draw() {
         const Vec2F end = start + Vec2F(0, std::max(4.0f, font_size - 4.0f));
         vector_server->draw_style_line(theme_caret, label_transform, start, end, global_opacity);
     }
-
-    NodeUi::draw();
 }
 
 void TextEdit::calc_minimum_size() {
