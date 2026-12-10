@@ -65,6 +65,7 @@ protected:
 
     struct {
         Pathfinder::RenderTargetId render_target_id{};
+        Vec2F draw_size{};
         bool pushed = false;
     } temp_draw_data;
 };

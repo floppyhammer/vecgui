@@ -353,6 +353,7 @@ void ScrollContainer::pre_draw_children() {
 
     // Draw all children onto the temporary render target.
     temp_draw_data.render_target_id = canvas->get_scene()->push_render_target(render_target_desc);
+    temp_draw_data.draw_size = rt_size.to_f32() / dpi_scale;
     temp_draw_data.pushed = true;
 
     // For the temporary render target, offset window-global child transforms back to this container's local origin.
@@ -380,7 +381,8 @@ void ScrollContainer::post_draw_children() {
     canvas->get_scene()->pop_render_target();
     vector_server->pop_transform_offset();
 
-    vector_server->draw_render_target(temp_draw_data.render_target_id, get_global_transform(), size);
+    // Sample the full rounded-up RenderTarget 1:1 so fractional right/bottom edges are not double-clipped.
+    vector_server->draw_render_target(temp_draw_data.render_target_id, get_global_transform(), temp_draw_data.draw_size);
 
     draw_scroll_bar();
 }
