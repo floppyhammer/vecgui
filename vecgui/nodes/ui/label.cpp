@@ -300,15 +300,6 @@ std::u32string Label::get_text_u32() const {
     return text_u32_;
 }
 
-void Label::set_size(Vec2F new_size) {
-    if (size == new_size) {
-        return;
-    }
-
-    size = new_size;
-    queue_relayout();
-}
-
 bool is_cjk_beginning_forbidden(const std::string &text) {
     static const std::vector<std::string> forbidden = {"！", "）", "，", "。", "：", "；", "？", "》",
                                                        "」", "』", "】", "”",  "’",  "、", "·",  "!",

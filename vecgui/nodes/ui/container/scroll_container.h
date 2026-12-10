@@ -37,8 +37,6 @@ public:
         return true;
     }
 
-    void set_size(Vec2F new_size) override;
-
     void enable_hscroll(bool enabled);
     void enable_vscroll(bool enabled);
 

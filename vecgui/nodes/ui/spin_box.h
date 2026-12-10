@@ -32,10 +32,6 @@ public:
 
     void draw() override;
 
-    void set_position(Vec2F p_position) override;
-
-    void set_size(Vec2F p_size) override;
-
     void calc_minimum_size() override;
 
     void set_value(float new_value);

@@ -215,10 +215,6 @@ void Slider::draw() {
     NodeUi::draw();
 }
 
-void Slider::set_position(Vec2F new_position) {
-    position = new_position;
-}
-
 void Slider::notify_value_changed(float new_value) {
     on_value_changed.emit(new_value);
 }

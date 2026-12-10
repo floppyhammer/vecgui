@@ -251,10 +251,6 @@ void Button::draw() {
     NodeUi::draw();
 }
 
-void Button::set_position(Vec2F new_position) {
-    position = new_position;
-}
-
 void Button::notify_pressed() {
     on_pressed.emit();
 }

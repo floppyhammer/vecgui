@@ -29,8 +29,6 @@ public:
 
     void draw() override;
 
-    void set_position(Vec2F _position) override;
-
     void notify_value_changed(float new_value);
 
     void set_range(float start, float end);

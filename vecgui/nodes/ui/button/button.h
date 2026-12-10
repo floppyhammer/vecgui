@@ -25,8 +25,6 @@ public:
 
     void draw() override;
 
-    void set_position(Vec2F _position) override;
-
     void calc_minimum_size() override;
 
     void set_text(const std::string &text);

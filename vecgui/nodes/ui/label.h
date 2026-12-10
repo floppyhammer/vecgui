@@ -51,8 +51,6 @@ public:
 
     std::string get_sub_text(uint32_t codepoint_position, uint32_t count) const;
 
-    void set_size(Vec2F new_size) override;
-
     void set_font(const std::shared_ptr<Font> &new_font);
 
     void set_font_size(uint32_t new_font_size);

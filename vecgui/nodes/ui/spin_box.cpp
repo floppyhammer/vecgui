@@ -36,7 +36,7 @@ SpinBox::SpinBox() {
     container_h->add_child(label);
     container_h->add_child(container_v);
     container_h->set_separation(0);
-    container_h->set_size(size);
+    container_h->set_anchor_flag(AnchorFlag::FullRect);
 
     add_embedded_child(container_h);
 }
@@ -150,22 +150,6 @@ void SpinBox::draw() {
     }
 
     NodeUi::draw();
-}
-
-void SpinBox::set_position(Vec2F p_position) {
-    position = p_position;
-}
-
-void SpinBox::set_size(Vec2F p_size) {
-    if (size == p_size) {
-        return;
-    }
-
-    auto final_size = p_size.max(container_h->get_effective_minimum_size());
-    final_size = final_size.max(custom_minimum_size);
-
-    container_h->set_size(final_size);
-    size = final_size;
 }
 
 void SpinBox::on_focus_gained() {

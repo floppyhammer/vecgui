@@ -304,10 +304,6 @@ void ScrollContainer::enable_vscroll(bool enabled) {
     queue_relayout();
 }
 
-void ScrollContainer::set_size(Vec2F new_size) {
-    NodeUi::set_size(new_size);
-}
-
 void ScrollContainer::pre_draw_children() {
     temp_draw_data.pushed = false;
 

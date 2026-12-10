@@ -93,12 +93,8 @@ void ProgressBar::draw() {
     NodeUi::draw();
 }
 
-void ProgressBar::set_position(Vec2F new_position) {
-    position = new_position;
-}
-
 void ProgressBar::set_size(Vec2F new_size) {
-    size = new_size;
+    NodeUi::set_size(new_size);
     label->set_size(size);
 }
 
