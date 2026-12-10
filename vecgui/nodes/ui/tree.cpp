@@ -119,6 +119,26 @@ float Tree::get_item_height() const {
     return item_height;
 }
 
+std::shared_ptr<VectorImage> Tree::get_collapsed_icon() {
+    if (!collapsed_tex_) {
+        auto context = get_context();
+        if (context && context->vector_server) {
+            collapsed_tex_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowRight.svg"));
+        }
+    }
+    return collapsed_tex_;
+}
+
+std::shared_ptr<VectorImage> Tree::get_expanded_icon() {
+    if (!expanded_tex_) {
+        auto context = get_context();
+        if (context && context->vector_server) {
+            expanded_tex_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowDown.svg"));
+        }
+    }
+    return expanded_tex_;
+}
+
 void Tree::calc_item_minimum_size(TreeItem *item, uint32_t depth, Vec2F &min_size) {
     if (item == nullptr) {
         return;
@@ -155,9 +175,6 @@ void Tree::layout_item(TreeItem *item, uint32_t depth, bool visible, float &offs
     }
 
     item->visible_in_tree_ = visible;
-    if (item->container->get_visibility() != visible) {
-        item->container->set_visibility(visible);
-    }
 
     const float offset_x = static_cast<float>(depth) * folding_width;
 
@@ -166,6 +183,7 @@ void Tree::layout_item(TreeItem *item, uint32_t depth, bool visible, float &offs
         item->position = {offset_x, offset_y};
         item->row_height_ = row_height;
 
+        item->container->set_visibility(true);
         item->container->set_position({offset_x, offset_y});
         item->container->set_size({std::max(0.0f, size.x - offset_x), row_height});
 
@@ -197,7 +215,16 @@ void Tree::sync_item_visibility_recursive(TreeItem *item, bool visible) {
     }
 
     item->visible_in_tree_ = visible;
-    item->container->set_visibility(visible);
+    if (visible) {
+        if (!item->attached_to_tree_) {
+            add_embedded_child(item->container);
+            item->attached_to_tree_ = true;
+        }
+        item->container->set_visibility(true);
+    } else if (item->attached_to_tree_) {
+        remove_embedded_child(item->container.get());
+        item->attached_to_tree_ = false;
+    }
 
     const bool children_visible = visible && !item->collapsed;
     for (const auto &child : item->children) {
@@ -243,11 +270,6 @@ TreeItem::TreeItem(GuiContext *context) {
     icon->set_custom_minimum_size({24, 24});
     icon->set_stretch_mode(TextureRect::StretchMode::KeepAspectCentered);
     icon->set_mouse_filter(MouseFilter::Ignore);
-
-    if (context && context->vector_server) {
-        collapsed_tex = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowRight.svg"));
-        expanded_tex = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowDown.svg"));
-    }
 
     collapse_button = std::make_shared<Button>();
     collapse_button->set_focus_mode(FocusMode::None);
@@ -396,19 +418,16 @@ void TreeItem::set_tree(Tree *p_tree) {
     tree = p_tree;
 
     if (tree) {
-        if (!attached_to_tree_) {
-            tree->add_embedded_child(container);
-            attached_to_tree_ = true;
+        if (!collapsed_tex) {
+            collapsed_tex = tree->get_collapsed_icon();
+        }
+        if (!expanded_tex) {
+            expanded_tex = tree->get_expanded_icon();
         }
 
-        auto context = tree->get_context();
-        if (context && context->vector_server) {
-            if (!collapsed_tex) {
-                collapsed_tex = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowRight.svg"));
-            }
-            if (!expanded_tex) {
-                expanded_tex = std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowDown.svg"));
-            }
+        if (visible_in_tree_ && !attached_to_tree_) {
+            tree->add_embedded_child(container);
+            attached_to_tree_ = true;
         }
 
         update_collapse_button_state();

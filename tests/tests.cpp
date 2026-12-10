@@ -9,6 +9,7 @@
 #include "vecgui/nodes/ui/container/box_container.h"
 #include "vecgui/nodes/ui/container/collapse_container.h"
 #include "vecgui/nodes/ui/container/margin_container.h"
+#include "vecgui/nodes/ui/container/scroll_container.h"
 #include "vecgui/nodes/ui/container/tab_container.h"
 #include "vecgui/nodes/ui/label.h"
 #include "vecgui/nodes/ui/panel.h"
@@ -528,6 +529,31 @@ void test_modern_themes() {
     EXPECT_EQ(default_res.get_default_theme(), light);
 }
 
+void test_tree_virtualization() {
+    SceneTree tree(nullptr);
+
+    auto ui_tree = std::make_shared<Tree>();
+    ui_tree->set_item_height(20.0f);
+    tree.get_root()->add_child(ui_tree);
+    tree.process(0.016);
+
+    auto root_item = ui_tree->create_item(nullptr, "Root");
+    auto branch = ui_tree->create_item(root_item, "Branch");
+    for (int i = 0; i < 10; ++i) {
+        ui_tree->create_item(branch, "Leaf " + std::to_string(i));
+    }
+
+    // Collapsing detaches hidden descendants from embedded_children.
+    branch->set_collapsed(true);
+    tree.process(0.016);
+    EXPECT_EQ(ui_tree->get_embedded_children_ref().size(), 2u);
+
+    // Expanding re-attaches them.
+    branch->set_collapsed(false);
+    tree.process(0.016);
+    EXPECT_EQ(ui_tree->get_embedded_children_ref().size(), 12u);
+}
+
 } // namespace
 
 int main() {
@@ -537,6 +563,7 @@ int main() {
     test_multiline_text_edit_and_tree_signals();
     test_text_edit_newline_layout_in_container();
     test_modern_themes();
+    test_tree_virtualization();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

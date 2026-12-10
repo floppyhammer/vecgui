@@ -95,6 +95,9 @@ public:
 
     void draw() override;
 
+    std::shared_ptr<VectorImage> get_collapsed_icon();
+    std::shared_ptr<VectorImage> get_expanded_icon();
+
     float folding_width = 24;
 
     std::shared_ptr<TreeItem> create_item(const std::shared_ptr<TreeItem> &parent, const std::string &text = "item");
@@ -130,6 +133,8 @@ private:
     std::shared_ptr<TreeItem> root;
     std::optional<StyleBox> theme_bg;
     std::optional<StyleBox> theme_bg_focused;
+    std::shared_ptr<VectorImage> collapsed_tex_;
+    std::shared_ptr<VectorImage> expanded_tex_;
 };
 
 } // namespace vecgui
