@@ -189,7 +189,7 @@ void SpinBox::set_value(float new_value) {
 
     if (is_integer) {
         int32_t value_int = std::round(value);
-        label->set_text(std::to_string(abs(value_int)));
+        label->set_text(std::to_string(value_int));
     } else {
         std::ostringstream string_stream;
         string_stream << std::setprecision(rounding_digits) << value;
