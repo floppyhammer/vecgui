@@ -276,10 +276,10 @@ void SceneTree::dispatch_input_flattened(Node* base, InputEvent& event) {
             if (node->is_ui_node()) {
                 auto* ui_node = static_cast<NodeUi*>(node);
                 if (ui_node->get_mouse_filter() == MouseFilter::Stop) {
-                    if (target_event.type == InputEventType::MouseMotion &&
+                    if (!target_event.pointer_clipped && target_event.type == InputEventType::MouseMotion &&
                         ui_node->has_point(target_event.args.mouse_motion.position)) {
                         target_event.consumed = true;
-                    } else if (target_event.type == InputEventType::MouseButton &&
+                    } else if (!target_event.pointer_clipped && target_event.type == InputEventType::MouseButton &&
                                target_event.args.mouse_button.pressed &&
                                ui_node->has_point(target_event.args.mouse_button.position)) {
                         target_event.consumed = true;

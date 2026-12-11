@@ -168,8 +168,9 @@ public:
     /**
      * Clips child mouse input when `ignore_mouse_input_outside_rect()` is enabled:
      * - Blocks `MouseButton` press and `MouseScroll` events outside `has_point()` so clipped children cannot be triggered.
-     * - Rewrites out-of-bounds `MouseMotion` and `MouseButton` release coordinates to `{-99999, -99999}` (`Replace`)
-     *   so children inside the container cleanly exit hover and reset pressed states when the cursor leaves the viewport.
+     * - Marks out-of-bounds `MouseMotion` and `MouseButton` release events with `pointer_clipped = true` (`Replace`)
+     *   while preserving real pointer coordinates, so children exit hover and reset pressed states without breaking
+     *   active drag tracking (e.g. `TextEdit` selection or `Slider` dragging).
      */
     ChildInputFilterResult filter_child_input(const GuiContext *context,
                                               const InputEvent &event,

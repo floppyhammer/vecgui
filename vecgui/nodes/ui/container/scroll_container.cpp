@@ -101,7 +101,7 @@ void ScrollContainer::input(InputEvent &event) {
             if (event.args.mouse_button.button == 0) {
                 const auto &args = event.args.mouse_button;
                 if (args.pressed) {
-                    if (!event.consumed && has_point(args.position)) {
+                    if (!event.consumed && !event.pointer_clipped && has_point(args.position)) {
                         pressed_mouse_position = to_local(args.position);
                         prev_hscroll = hscroll;
                         prev_vscroll = vscroll;
@@ -157,7 +157,7 @@ void ScrollContainer::cancel_input_state() {
 }
 
 void ScrollContainer::update(double dt) {
-    NodeUi::update(dt);
+    Container::update(dt);
 
     if (children.empty() || !children.front()->is_ui_node()) {
         return;

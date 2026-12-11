@@ -62,7 +62,7 @@ void SpinBox::input(InputEvent &event) {
             }
         }
 
-        if (has_point(args.position)) {
+        if (!event.pointer_clipped && has_point(args.position)) {
             consume_flag = true;
         }
     }
@@ -77,7 +77,7 @@ void SpinBox::input(InputEvent &event) {
 
         if (event.consumed) {
             pressed_inside = false;
-        } else if (has_point(args.position)) {
+        } else if (!event.pointer_clipped && has_point(args.position)) {
             if (args.pressed) {
                 pressed_inside = true;
                 last_drag_local_x_ = to_local(args.position).x;

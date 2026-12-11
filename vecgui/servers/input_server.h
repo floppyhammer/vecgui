@@ -91,6 +91,9 @@ public:
     } args{};
 
     bool consumed = false;
+
+    /// True when an ancestor clipping container (`filter_child_input`) determined the pointer is outside its viewport.
+    bool pointer_clipped = false;
 };
 
 /// Unicode codepoint to UTF8 string.

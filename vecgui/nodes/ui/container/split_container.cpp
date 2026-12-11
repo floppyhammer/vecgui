@@ -114,7 +114,7 @@ void SplitContainer::input(InputEvent &event) {
             const bool valid_local = try_to_local(args.position, local_pos);
 
             auto context = get_context();
-            if (!event.consumed && context) {
+            if (!event.consumed && !event.pointer_clipped && context) {
                 if (valid_local && grabber_local_rect.contains_point(local_pos)) {
                     cursor_in_ = true;
                     context->input_server->set_cursor(context->render_context, get_window_index(), CursorShape::ResizeH);
@@ -150,7 +150,7 @@ void SplitContainer::input(InputEvent &event) {
                 }
             }
 
-            if (!event.consumed && args.pressed) {
+            if (!event.consumed && !event.pointer_clipped && args.pressed) {
                 Vec2F local_pos;
                 if (try_to_local(args.position, local_pos) && grabber_local_rect.contains_point(local_pos)) {
                     grabber_pressed_pos_ = args.position;

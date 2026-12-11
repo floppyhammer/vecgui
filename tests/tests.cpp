@@ -264,15 +264,21 @@ void test_multiline_text_edit_and_tree_signals() {
     default_res.set_default_theme(Theme::modern_dark());
     InputServer input_server;
     FocusManager focus_manager;
+    TextServer text_server;
     GuiContext ctx;
     ctx.default_resource = &default_res;
     ctx.input_server = &input_server;
     ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+
+    auto font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    EXPECT_TRUE(font != nullptr);
 
     SceneTree tree(&ctx);
 
     // Multi-line TextEdit caret line/column & set_text caret reset.
     auto text_edit = std::make_shared<TextEdit>();
+    text_edit->set_font(font);
     text_edit->set_single_line(false);
     text_edit->set_size({400, 300});
     tree.get_root()->add_child(text_edit);
@@ -698,6 +704,123 @@ void test_render_target_postorder_scheduling() {
     EXPECT_EQ(log, expected);
 }
 
+void test_filter_child_input_preserves_drag_coordinates() {
+    DefaultResource default_res;
+    default_res.set_default_theme(Theme::modern_dark());
+    InputServer input_server;
+    FocusManager focus_manager;
+    TextServer text_server;
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+
+    auto font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    EXPECT_TRUE(font != nullptr);
+
+    SceneTree tree(&ctx);
+
+    auto dispatch = [&](const InputEvent& ev) {
+        input_server.input_queue.push_back(ev);
+        tree.process(0.016);
+        input_server.clear_events();
+    };
+
+    // 1. TextEdit inside ScrollContainer: dragging outside the ScrollContainer viewport must preserve
+    // real pointer coordinates instead of rewriting them to {-99999, -99999} (which jumped selection to line 0).
+    auto scroll = std::make_shared<ScrollContainer>();
+    scroll->set_position({0.0f, 0.0f});
+    scroll->set_size({200.0f, 120.0f});
+
+    auto text_edit = std::make_shared<TextEdit>();
+    text_edit->set_font(font);
+    text_edit->set_single_line(false);
+    text_edit->set_text("line1_abc\nline2_def\nline3_ghi");
+    text_edit->set_size({400.0f, 200.0f});
+    scroll->add_child(text_edit);
+    tree.get_root()->add_child(scroll);
+    tree.process(0.016);
+
+    // Press inside ScrollContainer on line 2 (around y = 30, x = 20).
+    InputEvent press_ev{};
+    press_ev.type = InputEventType::MouseButton;
+    press_ev.args.mouse_button = {0, true, {20.0f, 30.0f}};
+    dispatch(press_ev);
+
+    const uint32_t start_caret = text_edit->get_caret_index();
+    EXPECT_TRUE(start_caret > 0);
+
+    // Drag horizontally outside the right edge of ScrollContainer (x = 260, y = 30).
+    InputEvent drag_ev{};
+    drag_ev.type = InputEventType::MouseMotion;
+    drag_ev.args.mouse_motion = {{240.0f, 0.0f}, {260.0f, 30.0f}};
+    dispatch(drag_ev);
+
+    // Selection must extend rightward on line 2, NOT jump back to index 0 (line 1).
+    EXPECT_TRUE(text_edit->get_caret_index() > start_caret);
+
+    // Release outside ScrollContainer.
+    InputEvent release_ev{};
+    release_ev.type = InputEventType::MouseButton;
+    release_ev.args.mouse_button = {0, false, {260.0f, 30.0f}};
+    dispatch(release_ev);
+
+    const uint32_t caret_after_release = text_edit->get_caret_index();
+    EXPECT_TRUE(caret_after_release > start_caret);
+
+    // Subsequent MouseMotion must not alter caret since release cleared is_pressed_inside.
+    InputEvent post_move_ev{};
+    post_move_ev.type = InputEventType::MouseMotion;
+    post_move_ev.args.mouse_motion = {{-200.0f, -20.0f}, {60.0f, 10.0f}};
+    dispatch(post_move_ev);
+    EXPECT_EQ(text_edit->get_caret_index(), caret_after_release);
+
+    // 2. Button inside ScrollContainer: hover/release in clipped area must exit hover and not trigger.
+    auto btn_scroll = std::make_shared<ScrollContainer>();
+    btn_scroll->set_position({300.0f, 0.0f});
+    btn_scroll->set_size({100.0f, 50.0f});
+
+    auto btn = std::make_shared<Button>();
+    btn->set_size({100.0f, 120.0f}); // Extends below btn_scroll's bottom edge (y=50..120 is clipped).
+    int press_count = 0;
+    int trigger_count = 0;
+    int exit_count = 0;
+    btn->on_pressed.connect([&press_count] { press_count++; });
+    btn->on_triggered.connect([&trigger_count] { trigger_count++; });
+    btn->on_cursor_exited.connect([&exit_count] { exit_count++; });
+    btn_scroll->add_child(btn);
+    tree.get_root()->add_child(btn_scroll);
+    tree.process(0.016);
+
+    // Move into visible portion of button.
+    InputEvent btn_hover{};
+    btn_hover.type = InputEventType::MouseMotion;
+    btn_hover.args.mouse_motion = {{0.0f, 0.0f}, {350.0f, 25.0f}};
+    dispatch(btn_hover);
+
+    // Press in visible portion of button.
+    InputEvent btn_press{};
+    btn_press.type = InputEventType::MouseButton;
+    btn_press.args.mouse_button = {0, true, {350.0f, 25.0f}};
+    dispatch(btn_press);
+    EXPECT_EQ(press_count, 1);
+
+    // Move into clipped portion of button (still inside btn's unclipped rect, outside btn_scroll).
+    InputEvent btn_leave{};
+    btn_leave.type = InputEventType::MouseMotion;
+    btn_leave.args.mouse_motion = {{0.0f, 55.0f}, {350.0f, 80.0f}};
+    dispatch(btn_leave);
+    EXPECT_EQ(exit_count, 1);
+
+    // Release in clipped portion must not trigger.
+    InputEvent btn_release{};
+    btn_release.type = InputEventType::MouseButton;
+    btn_release.args.mouse_button = {0, false, {350.0f, 80.0f}};
+    dispatch(btn_release);
+    EXPECT_EQ(trigger_count, 0);
+}
+
 } // namespace
 
 int main() {
@@ -710,6 +833,7 @@ int main() {
     test_tree_virtualization();
     test_container_relayout_and_translation_safety();
     test_render_target_postorder_scheduling();
+    test_filter_child_input_preserves_drag_coordinates();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

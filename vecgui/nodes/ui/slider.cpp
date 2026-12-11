@@ -92,7 +92,7 @@ void Slider::input(InputEvent &event) {
                 pressed = false;
             }
 
-            if (!event.consumed && has_point(args.position)) {
+            if (!event.consumed && !event.pointer_clipped && has_point(args.position)) {
                 if (args.pressed) {
                     pressed_position = args.position;
                     pressed = true;

@@ -301,7 +301,7 @@ void TextEdit::input(InputEvent &event) {
         case InputEventType::MouseButton: {
             auto args = event.args.mouse_button;
 
-            if (!event.consumed && has_point(args.position) && args.button == 0) {
+            if (!event.consumed && !event.pointer_clipped && has_point(args.position) && args.button == 0) {
                 if (args.pressed) {
                     const auto local_mouse_pos_to_label = label->to_local(args.position) - label->get_alignment_shift();
                     const uint32_t clicked_index = calculate_caret_index(local_mouse_pos_to_label);
@@ -327,7 +327,7 @@ void TextEdit::input(InputEvent &event) {
         case InputEventType::MouseMotion: {
             auto args = event.args.mouse_motion;
 
-            if (has_point(args.position)) {
+            if (!event.pointer_clipped && has_point(args.position)) {
                 consume_flag = true;
             }
 

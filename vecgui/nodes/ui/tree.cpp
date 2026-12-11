@@ -54,7 +54,7 @@ void Tree::input(InputEvent &event) {
     if (root && event.type == InputEventType::MouseButton) {
         const auto &button_event = event.args.mouse_button;
 
-        if (!event.consumed && button_event.pressed) {
+        if (!event.consumed && !event.pointer_clipped && button_event.pressed) {
             Vec2F local_pos;
             if (try_to_local(button_event.position, local_pos) &&
                 RectF({0.0f, 0.0f}, size).contains_point(local_pos)) {

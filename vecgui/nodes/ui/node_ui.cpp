@@ -107,21 +107,22 @@ ChildInputFilterResult NodeUi::filter_child_input(const GuiContext *context,
     switch (event.type) {
         case InputEventType::MouseMotion: {
             if (!has_point(event.args.mouse_motion.position)) {
-                // Rewrite cursor position out-of-bounds so previously hovered children trigger cursor_exited().
+                // Preserve real cursor coordinates for active drags (e.g. TextEdit selection, Slider),
+                // while marking the event clipped so children exit hover and do not hit-test/consume clipped regions.
                 out_replacement_event = event;
                 out_replacement_event.consumed = false;
-                out_replacement_event.args.mouse_motion.position = {-99999.0f, -99999.0f};
+                out_replacement_event.pointer_clipped = true;
                 return ChildInputFilterResult::Replace;
             }
         } break;
         case InputEventType::MouseButton: {
             if (!has_point(event.args.mouse_button.position)) {
                 if (!event.args.mouse_button.pressed) {
-                    // Forward button release with out-of-bounds coordinates so dragged/pressed children release cleanly
-                    // without firing click/trigger callbacks.
+                    // Forward button release with real coordinates and pointer_clipped = true so dragged/pressed
+                    // children release cleanly without firing click/trigger callbacks on clipped regions.
                     out_replacement_event = event;
                     out_replacement_event.consumed = false;
-                    out_replacement_event.args.mouse_button.position = {-99999.0f, -99999.0f};
+                    out_replacement_event.pointer_clipped = true;
                     return ChildInputFilterResult::Replace;
                 }
                 // Block button press outside the clipping rect so scrolled-out children cannot be clicked.
@@ -171,7 +172,7 @@ void NodeUi::input(InputEvent &event) {
             const bool valid = try_to_local(event.args.mouse_motion.position, local_pos);
             local_mouse_position = local_pos;
 
-            if (valid && local_rect.contains_point(local_pos)) {
+            if (!event.pointer_clipped && valid && local_rect.contains_point(local_pos)) {
                 if (!event.consumed) {
                     if (!is_cursor_inside) {
                         cursor_entered();
@@ -190,7 +191,7 @@ void NodeUi::input(InputEvent &event) {
         case InputEventType::MouseButton: {
             const auto &args = event.args.mouse_button;
 
-            if (!event.consumed && args.pressed) {
+            if (!event.consumed && !event.pointer_clipped && args.pressed) {
                 if (has_point(args.position)) {
                     if (can_grab_focus()) {
                         grab_focus();

@@ -96,7 +96,8 @@ void Button::input(InputEvent &event) {
         if (event.type == InputEventType::MouseMotion) {
             const auto &args = event.args.mouse_motion;
 
-            if (event.consumed || !has_point(args.position) || (pressed_by_mouse_ && is_drag_canceled(args.position))) {
+            if (event.consumed || event.pointer_clipped || !has_point(args.position) ||
+                (pressed_by_mouse_ && is_drag_canceled(args.position))) {
                 pressed_by_mouse_ = false;
                 pressed_position.reset();
                 if (!pressed_by_key_ && !toggle_mode) {
@@ -107,7 +108,7 @@ void Button::input(InputEvent &event) {
 
         if (event.type == InputEventType::MouseButton && event.args.mouse_button.button == 0) {
             const auto &args = event.args.mouse_button;
-            const bool inside = has_point(args.position);
+            const bool inside = !event.pointer_clipped && has_point(args.position);
 
             if (!event.consumed && inside) {
                 if (args.pressed) {
