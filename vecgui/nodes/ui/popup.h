@@ -27,8 +27,6 @@ public:
     Signal<> on_popup_hide;
 
 protected:
-    virtual void when_popup_hide();
-
     bool exclusive_ = false;
 };
 

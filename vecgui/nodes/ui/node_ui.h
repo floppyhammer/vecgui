@@ -260,10 +260,6 @@ public:
 
     void when_parent_size_changed(Vec2F new_size) override;
 
-    void when_cursor_entered();
-
-    void when_cursor_exited();
-
     /// Signals.
     Signal<> on_cursor_entered;
     Signal<> on_cursor_exited;

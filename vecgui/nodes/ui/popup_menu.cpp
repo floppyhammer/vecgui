@@ -155,7 +155,7 @@ void PopupMenu::create_item(const std::string &text) {
             return;
         }
         set_visibility(false);
-        when_item_selected(item_index);
+        on_item_selected.emit(item_index);
     }));
 
     items_.push_back(new_item);
@@ -185,10 +185,6 @@ std::string PopupMenu::get_item_text(uint32_t item_index) const {
 
 std::string PopupMenu::get_item_mata(uint32_t item_index) const {
     return meta_[item_index];
-}
-
-void PopupMenu::when_item_selected(uint32_t item_index) {
-    on_item_selected.emit(item_index);
 }
 
 } // namespace vecgui

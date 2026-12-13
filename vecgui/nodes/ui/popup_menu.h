@@ -60,8 +60,6 @@ public:
     Signal<uint32_t> on_item_selected;
 
 private:
-    void when_item_selected(uint32_t item_index);
-
     Vec2F popup_position;
     float button_height = 0.0f;
 

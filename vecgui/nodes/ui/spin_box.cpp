@@ -153,15 +153,7 @@ void SpinBox::draw() {
 }
 
 void SpinBox::on_focus_gained() {
-    when_focused();
-}
-
-void SpinBox::when_focused() {
     on_focused.emit();
-}
-
-void SpinBox::when_value_changed() {
-    on_value_changed.emit(value);
 }
 
 void SpinBox::set_value(float new_value) {
@@ -180,7 +172,7 @@ void SpinBox::set_value(float new_value) {
         label->set_text(string_stream.str());
     }
 
-    when_value_changed();
+    on_value_changed.emit(value);
 }
 
 float SpinBox::get_value() const {

@@ -77,10 +77,6 @@ void SplitContainer::adjust_layout() {
     }
 }
 
-void SplitContainer::when_grabber_moved() {
-    on_grabber_moved.emit(split_to_right_length);
-}
-
 void SplitContainer::calc_minimum_size() {
     // Get the minimum child size.
     Vec2F min_size{};

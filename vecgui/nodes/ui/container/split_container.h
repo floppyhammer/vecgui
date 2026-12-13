@@ -31,8 +31,6 @@ public:
     Signal<float> on_grabber_moved;
 
 private:
-    void when_grabber_moved();
-
     Vec2F size_before_collapse_;
 
     bool cursor_in_ = false;

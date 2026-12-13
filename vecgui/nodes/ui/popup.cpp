@@ -50,7 +50,7 @@ void Popup::set_visibility(bool visible) {
     NodeUi::set_visibility(visible);
 
     if (!visible_) {
-        when_popup_hide();
+        on_popup_hide.emit();
     }
 }
 
@@ -64,10 +64,6 @@ void Popup::set_exclusive(bool exclusive) {
 
 bool Popup::is_exclusive() const {
     return exclusive_;
-}
-
-void Popup::when_popup_hide() {
-    on_popup_hide.emit();
 }
 
 } // namespace vecgui

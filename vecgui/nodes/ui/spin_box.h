@@ -68,10 +68,6 @@ protected:
 
 protected:
     void on_focus_gained() override;
-
-    void when_focused();
-
-    void when_value_changed();
 };
 
 } // namespace vecgui
