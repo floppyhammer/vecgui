@@ -727,11 +727,30 @@ void LineEdit::post_draw_children() {
             auto vector_server = context->vector_server;
             auto canvas = vector_server->get_canvas();
 
+            // Restore the tight text/selection clip first so scrolled-out text stays inside padding,
+            // then draw the caret within a slightly wider rect so its stroke isn't halved at x = padding_.
+            if (canvas) {
+                canvas->restore_state();
+            }
+
             if (has_focus() && editable_) {
                 auto default_theme = context->default_resource->get_default_theme();
                 StyleLine theme_caret = theme_override_caret.value_or(default_theme->text_edit.caret);
                 theme_caret.color.a_ =
                     static_cast<uint8_t>(255.0f * std::ceil(std::max(0.0f, std::sin(caret_blink_timer_ * 5.0f))));
+
+                const float half_w = std::max(1.0f, theme_caret.width * 0.5f);
+                const RectF caret_clip(std::max(0.0f, padding_ - half_w),
+                                       padding_,
+                                       std::min(size.x, std::max(padding_, size.x - padding_ + half_w)),
+                                       std::max(padding_, size.y - padding_));
+                if (canvas) {
+                    canvas->save_state();
+                    Pathfinder::Path2d clip_path;
+                    clip_path.add_rect(caret_clip, 0);
+                    canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));
+                    canvas->clip_path(clip_path, Pathfinder::FillRule::Winding);
+                }
 
                 const float font_size = static_cast<float>(label_->get_font_size());
                 const float caret_x =
@@ -741,10 +760,10 @@ void LineEdit::post_draw_children() {
                 const Vec2F end = start + Vec2F(0.0f, std::max(4.0f, font_size - 4.0f));
                 vector_server->draw_style_line(
                     theme_caret, label_->get_global_transform(), start, end, get_global_opacity());
-            }
 
-            if (canvas) {
-                canvas->restore_state();
+                if (canvas) {
+                    canvas->restore_state();
+                }
             }
         }
         clip_pushed_ = false;
