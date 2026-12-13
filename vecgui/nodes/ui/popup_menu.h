@@ -10,7 +10,7 @@
 #include "../../resources/vector_image.h"
 #include "container/box_container.h"
 #include "label.h"
-#include "node_ui.h"
+#include "popup.h"
 #include "texture_rect.h"
 
 namespace vecgui {
@@ -25,22 +25,14 @@ class MarginContainer;
 
 // TODO: we should make it flexible to change a popup menu's parent from a NodeUi to a ProxyWindow,
 // so we can have intuitive windowed popup support.
-class PopupMenu : public NodeUi {
+class PopupMenu : public Popup {
 public:
     PopupMenu();
     ~PopupMenu() override;
 
-    bool is_top_level_overlay() const override {
-        return true;
-    }
-
-    void input(InputEvent &event) override;
-
     void draw() override;
 
     void clear_items();
-
-    void set_visibility(bool visible) override;
 
     void create_item(const std::string &text = "item");
 
@@ -66,14 +58,12 @@ public:
 
     /// Signals.
     Signal<uint32_t> on_item_selected;
-    Signal<> on_popup_hide;
 
 private:
     void when_item_selected(uint32_t item_index);
-    void when_popup_hide();
 
     Vec2F popup_position;
-    float button_height;
+    float button_height = 0.0f;
 
     std::shared_ptr<ScrollContainer> scroll_container_;
 

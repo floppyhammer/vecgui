@@ -44,6 +44,7 @@ enum class NodeType {
     TextureRect,
     Tree,
     ProgressBar,
+    Popup,
     PopupMenu,
 
     NotInstantiable,

@@ -49,7 +49,7 @@ void PopupMenu::draw() {
 
     auto vector_server = context->vector_server;
 
-    NodeUi::draw();
+    Popup::draw();
 
     auto default_theme = context->default_resource->get_default_theme();
 
@@ -60,36 +60,6 @@ void PopupMenu::draw() {
     for (const auto &item : items_) {
         item->theme_override_normal = default_theme->popup_menu.item_normal;
         item->theme_override_hovered = default_theme->popup_menu.item_hovered;
-    }
-}
-
-void PopupMenu::input(InputEvent &event) {
-    if (!visible_) {
-        return;
-    }
-
-    bool consume_flag = false;
-
-    if (event.type == InputEventType::MouseButton) {
-        const auto &args = event.args.mouse_button;
-
-        // Hide menu when clicking outside.
-        if (args.pressed && !has_point(args.position)) {
-            consume_flag = true;
-            set_visibility(false);
-        }
-    } else if (event.type == InputEventType::Key && !event.consumed) {
-        const auto &key_args = event.args.key;
-        if (key_args.pressed && key_args.key == KeyCode::Escape) {
-            consume_flag = true;
-            set_visibility(false);
-        }
-    }
-
-    NodeUi::input(event);
-
-    if (consume_flag) {
-        event.consumed = true;
     }
 }
 
@@ -144,18 +114,6 @@ void PopupMenu::adjust_layout() {
     // Ensure the embedded container matches the menu's size.
     if (margin_container_) {
         margin_container_->set_size(size);
-    }
-}
-
-void PopupMenu::set_visibility(bool visible) {
-    if (visible_ == visible) {
-        return;
-    }
-
-    Node::set_visibility(visible);
-
-    if (!visible_) {
-        when_popup_hide();
     }
 }
 
@@ -231,10 +189,6 @@ std::string PopupMenu::get_item_mata(uint32_t item_index) const {
 
 void PopupMenu::when_item_selected(uint32_t item_index) {
     on_item_selected.emit(item_index);
-}
-
-void PopupMenu::when_popup_hide() {
-    on_popup_hide.emit();
 }
 
 } // namespace vecgui

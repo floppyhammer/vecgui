@@ -15,6 +15,7 @@
 #include "vecgui/servers/translation_server.h"
 #include "vecgui/nodes/ui/label.h"
 #include "vecgui/nodes/ui/panel.h"
+#include "vecgui/nodes/ui/popup.h"
 #include "vecgui/nodes/ui/popup_menu.h"
 #include "vecgui/nodes/ui/progress_bar.h"
 #include "vecgui/nodes/ui/slider.h"
@@ -821,6 +822,123 @@ void test_filter_child_input_preserves_drag_coordinates() {
     EXPECT_EQ(trigger_count, 0);
 }
 
+void test_popup_hierarchy_and_input_blocking() {
+    auto menu = std::make_shared<PopupMenu>();
+    EXPECT_EQ(menu->get_node_type(), NodeType::PopupMenu);
+    EXPECT_TRUE(std::dynamic_pointer_cast<Popup>(menu) != nullptr);
+    EXPECT_TRUE(menu->is_top_level_overlay());
+    EXPECT_FALSE(menu->get_visibility());
+
+    DefaultResource default_res;
+    default_res.set_default_theme(std::make_shared<Theme>());
+    InputServer input_server;
+    FocusManager focus_manager;
+
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+
+    SceneTree tree(&ctx);
+    tree.notify_primary_window_size_changed({600, 400});
+
+    auto underlying_btn = std::make_shared<Button>();
+    underlying_btn->set_position({10.0f, 10.0f});
+    underlying_btn->set_size({120.0f, 40.0f});
+    int underlying_press_count = 0;
+    int underlying_hover_count = 0;
+    underlying_btn->on_pressed.connect([&underlying_press_count] { underlying_press_count++; });
+    underlying_btn->on_cursor_entered.connect([&underlying_hover_count] { underlying_hover_count++; });
+    tree.get_root()->add_child(underlying_btn);
+
+    auto popup = std::make_shared<Popup>();
+    EXPECT_EQ(popup->get_node_type(), NodeType::Popup);
+    EXPECT_TRUE(popup->is_top_level_overlay());
+    EXPECT_FALSE(popup->get_visibility());
+    popup->set_position({200.0f, 100.0f});
+    popup->set_size({150.0f, 120.0f});
+    int hide_count = 0;
+    popup->on_popup_hide.connect([&hide_count] { hide_count++; });
+
+    auto inside_btn = std::make_shared<Button>();
+    inside_btn->set_position({10.0f, 10.0f});
+    inside_btn->set_size({80.0f, 30.0f});
+    int inside_press_count = 0;
+    inside_btn->on_pressed.connect([&inside_press_count] { inside_press_count++; });
+    popup->add_child(inside_btn);
+
+    tree.get_root()->add_child(popup);
+    tree.process(0.016);
+
+    auto dispatch = [&](const InputEvent &ev) {
+        input_server.input_queue.push_back(ev);
+        tree.process(0.016);
+        input_server.input_queue.clear();
+    };
+
+    // Show popup.
+    popup->popup();
+    EXPECT_TRUE(popup->get_visibility());
+    tree.process(0.016);
+
+    // 1. MouseMotion outside popup over underlying_btn must be blocked (no hover).
+    InputEvent motion_outside{};
+    motion_outside.type = InputEventType::MouseMotion;
+    motion_outside.args.mouse_motion = {{0.0f, 0.0f}, {50.0f, 25.0f}};
+    dispatch(motion_outside);
+    EXPECT_EQ(underlying_hover_count, 0);
+
+    // 2. Clicking inside popup's child button triggers child and keeps popup visible.
+    InputEvent press_inside{};
+    press_inside.type = InputEventType::MouseButton;
+    press_inside.args.mouse_button = {0, true, {230.0f, 120.0f}};
+    dispatch(press_inside);
+    EXPECT_EQ(inside_press_count, 1);
+    EXPECT_TRUE(popup->get_visibility());
+
+    InputEvent release_inside{};
+    release_inside.type = InputEventType::MouseButton;
+    release_inside.args.mouse_button = {0, false, {230.0f, 120.0f}};
+    dispatch(release_inside);
+
+    // 3. Clicking outside popup over underlying_btn hides popup and does NOT trigger underlying_btn.
+    InputEvent press_outside{};
+    press_outside.type = InputEventType::MouseButton;
+    press_outside.args.mouse_button = {0, true, {50.0f, 25.0f}};
+    dispatch(press_outside);
+    EXPECT_FALSE(popup->get_visibility());
+    EXPECT_EQ(hide_count, 1);
+    EXPECT_EQ(underlying_press_count, 0);
+
+    InputEvent release_outside{};
+    release_outside.type = InputEventType::MouseButton;
+    release_outside.args.mouse_button = {0, false, {50.0f, 25.0f}};
+    dispatch(release_outside);
+
+    // 4. Now that popup is hidden, clicking underlying_btn works normally.
+    dispatch(press_outside);
+    EXPECT_EQ(underlying_press_count, 1);
+    dispatch(release_outside);
+
+    // 5. Escape hides popup.
+    popup->popup();
+    tree.process(0.016);
+    InputEvent esc_ev{};
+    esc_ev.type = InputEventType::Key;
+    esc_ev.args.key = {KeyCode::Escape, true, false, false};
+    dispatch(esc_ev);
+    EXPECT_FALSE(popup->get_visibility());
+    EXPECT_EQ(hide_count, 2);
+
+    // 6. Exclusive popup stays visible on outside click, still blocks underlying_btn.
+    popup->set_exclusive(true);
+    popup->popup();
+    tree.process(0.016);
+    dispatch(press_outside);
+    EXPECT_TRUE(popup->get_visibility());
+    EXPECT_EQ(underlying_press_count, 1);
+}
+
 } // namespace
 
 int main() {
@@ -834,6 +952,7 @@ int main() {
     test_container_relayout_and_translation_safety();
     test_render_target_postorder_scheduling();
     test_filter_child_input_preserves_drag_coordinates();
+    test_popup_hierarchy_and_input_blocking();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

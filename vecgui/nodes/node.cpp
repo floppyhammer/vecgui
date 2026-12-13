@@ -44,6 +44,7 @@ const char *NodeNames[] = {
     "TextureRect",
     "Tree",
     "ProgressBar",
+    "Popup",
     "PopupMenu",
 
     "NotInstantiable",

@@ -27,6 +27,7 @@
 #include "nodes/ui/container/tab_container.h"
 #include "nodes/ui/label.h"
 #include "nodes/ui/panel.h"
+#include "nodes/ui/popup.h"
 #include "nodes/ui/popup_menu.h"
 #include "nodes/ui/progress_bar.h"
 #include "nodes/ui/slider.h"
