@@ -314,7 +314,6 @@ private:
         editor_scroll_ = editor_scroll;
 
         auto editor = std::make_shared<TextEdit>();
-        editor->set_single_line(false);
         editor->set_vertical_alignment(Alignment::Begin);
         editor->set_word_wrap(false);
         editor->set_font_size(16);

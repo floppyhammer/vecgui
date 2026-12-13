@@ -15,6 +15,7 @@
 #include "vecgui/nodes/ui/container/tab_container.h"
 #include "vecgui/servers/translation_server.h"
 #include "vecgui/nodes/ui/label.h"
+#include "vecgui/nodes/ui/line_edit.h"
 #include "vecgui/nodes/ui/panel.h"
 #include "vecgui/nodes/ui/popup.h"
 #include "vecgui/nodes/ui/popup_menu.h"
@@ -282,7 +283,6 @@ void test_multiline_text_edit_and_tree_signals() {
     // Multi-line TextEdit caret line/column & set_text caret reset.
     auto text_edit = std::make_shared<TextEdit>();
     text_edit->set_font(font);
-    text_edit->set_single_line(false);
     text_edit->set_size({400, 300});
     tree.get_root()->add_child(text_edit);
     tree.process(0.016);
@@ -478,16 +478,16 @@ void test_text_edit_newline_layout_in_container() {
     auto hbox_single = std::make_shared<HBoxContainer>();
     hbox_single->set_size({400.0f, 0.0f});
     tree.get_root()->add_child(hbox_single);
-    auto te_single = std::make_shared<TextEdit>();
-    te_single->set_font(font);
-    te_single->set_single_line(true);
-    te_single->set_container_sizing_h(ContainerSizingFlag::Fill);
-    hbox_single->add_child(te_single);
+    auto le_single = std::make_shared<LineEdit>();
+    le_single->set_font(font);
+    le_single->set_placeholder_text("Enter text");
+    le_single->set_container_sizing_h(ContainerSizingFlag::Fill);
+    hbox_single->add_child(le_single);
 
     tree.process(0.016);
     EXPECT_TRUE(near(te_multi->get_size().y, line_h + 8.0f));
     EXPECT_TRUE(near(hbox_multi->get_size().y, line_h + 8.0f));
-    EXPECT_TRUE(near(te_single->get_size().y, line_h + 8.0f));
+    EXPECT_TRUE(near(le_single->get_size().y, line_h + 8.0f));
     EXPECT_TRUE(near(hbox_single->get_size().y, line_h + 8.0f));
 
     // When container width shrinks so 1-line text wraps into 2 lines, make_layout() updating
@@ -738,7 +738,6 @@ void test_filter_child_input_preserves_drag_coordinates() {
 
     auto text_edit = std::make_shared<TextEdit>();
     text_edit->set_font(font);
-    text_edit->set_single_line(false);
     text_edit->set_text("line1_abc\nline2_def\nline3_ghi");
     text_edit->set_size({400.0f, 200.0f});
     scroll->add_child(text_edit);
@@ -1137,6 +1136,124 @@ void test_tooltip_lifecycle_and_clamping() {
     EXPECT_TRUE(tip_pos.y >= 0.0f && tip_pos.y + tip_size.y <= 600.0f);
 }
 
+void test_line_edit_features() {
+    DefaultResource default_resource;
+    default_resource.set_default_theme(Theme::modern_dark());
+    InputServer input_server;
+    FocusManager focus_manager;
+    TextServer text_server;
+    GuiContext ctx{};
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+    ctx.default_resource = &default_resource;
+
+    auto font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    EXPECT_TRUE(font != nullptr);
+    SceneTree tree(&ctx);
+
+    auto line_edit = std::make_shared<LineEdit>();
+    line_edit->set_font(font);
+    line_edit->set_size({120.0f, 32.0f});
+    line_edit->set_placeholder_text("Search...");
+    tree.get_root()->add_child(line_edit);
+    tree.process(0.016);
+
+    auto label = std::dynamic_pointer_cast<Label>(line_edit->get_embedded_children_ref()[0]);
+    EXPECT_TRUE(label != nullptr);
+    EXPECT_EQ(line_edit->get_text(), "");
+    EXPECT_EQ(label->get_text(), "Search...");
+
+    // Single-line enforcement & Enter submission.
+    line_edit->set_text("hello\nworld");
+    EXPECT_EQ(line_edit->get_text(), "helloworld");
+    EXPECT_EQ(label->get_text(), "helloworld");
+
+    std::string submitted;
+    line_edit->on_text_submitted.connect([&](const std::string &text) { submitted = text; });
+    line_edit->grab_focus();
+
+    InputEvent enter_ev{};
+    enter_ev.type = InputEventType::Key;
+    enter_ev.args.key.key = KeyCode::Enter;
+    enter_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(enter_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_EQ(submitted, "helloworld");
+    EXPECT_EQ(line_edit->get_text(), "helloworld");
+
+    // Secret masking & clipboard protection.
+    line_edit->set_secret(true);
+    tree.process(0.016);
+    EXPECT_EQ(line_edit->get_text(), "helloworld");
+    EXPECT_EQ(label->get_text(), "**********");
+
+    line_edit->select_all();
+    InputEvent copy_ev{};
+    copy_ev.type = InputEventType::Key;
+    copy_ev.args.key.key = KeyCode::C;
+    copy_ev.args.key.ctrl = true;
+    copy_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(copy_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_TRUE(input_server.get_clipboard() != "helloworld");
+
+    InputEvent cut_ev{};
+    cut_ev.type = InputEventType::Key;
+    cut_ev.args.key.key = KeyCode::X;
+    cut_ev.args.key.ctrl = true;
+    cut_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(cut_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_EQ(line_edit->get_text(), "helloworld");
+
+    line_edit->set_secret(false);
+    input_server.input_queue.push_back(cut_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_EQ(line_edit->get_text(), "");
+    line_edit->set_text("helloworld");
+
+    // Max length & numbers-only filtering.
+    line_edit->set_max_length(5);
+    EXPECT_EQ(line_edit->get_text(), "hello");
+    line_edit->set_numbers_only(true);
+    line_edit->set_text("a1b2c3d456");
+    EXPECT_EQ(line_edit->get_text(), "12345");
+
+    // Horizontal scrolling without wrapping or expanding LineEdit width.
+    line_edit->set_numbers_only(false);
+    line_edit->set_max_length(0);
+    line_edit->set_text("abcdefghijklmnopqrstuvwxyz0123456789");
+    tree.process(0.016);
+    EXPECT_TRUE(std::abs(line_edit->get_size().x - 120.0f) < 1e-3f);
+    EXPECT_TRUE(std::abs(line_edit->get_scroll_offset_x()) < 1e-3f);
+
+    InputEvent end_ev{};
+    end_ev.type = InputEventType::Key;
+    end_ev.args.key.key = KeyCode::End;
+    end_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(end_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+
+    EXPECT_TRUE(line_edit->get_scroll_offset_x() > 0.0f);
+    const RectF caret_end = line_edit->get_caret_rect();
+    EXPECT_TRUE(caret_end.min_x() >= 0.0f && caret_end.max_x() <= 120.0f);
+
+    InputEvent home_ev{};
+    home_ev.type = InputEventType::Key;
+    home_ev.args.key.key = KeyCode::Home;
+    home_ev.args.key.pressed = true;
+    input_server.input_queue.push_back(home_ev);
+    tree.process(0.016);
+    input_server.clear_events();
+    EXPECT_TRUE(std::abs(line_edit->get_scroll_offset_x()) < 1e-3f);
+}
+
 } // namespace
 
 int main() {
@@ -1153,6 +1270,7 @@ int main() {
     test_popup_hierarchy_and_input_blocking();
     test_option_button_and_menu_button();
     test_tooltip_lifecycle_and_clamping();
+    test_line_edit_features();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

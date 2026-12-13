@@ -15,7 +15,7 @@ namespace vecgui {
 class MarginContainer;
 
 /**
- * Single-line or multi-line text input field.
+ * Multi-line text input field.
  */
 class TextEdit : public NodeUi {
 public:
@@ -43,11 +43,6 @@ public:
 
     void set_numbers_only(bool new_value);
 
-    void set_single_line(bool new_value);
-    bool is_single_line() const {
-        return single_line;
-    }
-
     void set_word_wrap(bool new_value);
     bool get_word_wrap() const;
 
@@ -74,7 +69,6 @@ public:
 
     /// Signals.
     Signal<> on_text_changed;
-    Signal<const std::string &> on_text_submitted;
     Signal<RectF> on_caret_moved;
 
 protected:
@@ -100,7 +94,6 @@ private:
     };
 
     bool editable = true;
-    bool single_line = false;
     bool word_wrap_ = true;
     bool numbers_only = false;
 

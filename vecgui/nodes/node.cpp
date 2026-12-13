@@ -38,6 +38,7 @@ const char *NodeNames[] = {
     "Slider",
 
     "Label",
+    "LineEdit",
     "TextEdit",
     "SpinBox",
     "Panel",

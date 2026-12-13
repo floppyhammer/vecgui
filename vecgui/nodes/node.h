@@ -38,6 +38,7 @@ enum class NodeType {
     Slider,
 
     Label,
+    LineEdit,
     TextEdit,
     SpinBox,
     Panel,

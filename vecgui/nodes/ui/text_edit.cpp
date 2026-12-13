@@ -58,7 +58,7 @@ TextEdit::TextEdit() {
 
     label = std::make_shared<Label>();
     label->set_horizontal_alignment(Alignment::Begin);
-    label->set_vertical_alignment(single_line ? Alignment::Center : Alignment::Begin);
+    label->set_vertical_alignment(Alignment::Begin);
     label->set_mouse_filter(MouseFilter::Ignore);
     label->set_word_wrap(true);
 
@@ -95,15 +95,6 @@ TextEdit::~TextEdit() {
 void TextEdit::set_text(std::string new_text) {
     if (numbers_only) {
         new_text = keep_numbers(new_text);
-    } else if (single_line) {
-        std::string filtered;
-        filtered.reserve(new_text.size());
-        for (char c : new_text) {
-            if (c != '\r' && c != '\n') {
-                filtered.push_back(c);
-            }
-        }
-        new_text = std::move(filtered);
     } else {
         new_text = normalize_newlines(new_text);
     }
@@ -183,7 +174,7 @@ std::vector<TextEdit::VisualLineInfo> TextEdit::build_visual_lines() const {
 
     // Font::get_glyphs() does not emit a trailing empty Line after a final '\n',
     // so append a virtual empty line where the caret can sit after pressing Enter at EOF.
-    if (!single_line && text_u32.back() == U'\n') {
+    if (text_u32.back() == U'\n') {
         VisualLineInfo trailing_line;
         trailing_line.start_cp = static_cast<uint32_t>(text_u32.size());
         trailing_line.end_cp = trailing_line.start_cp;
@@ -419,11 +410,7 @@ void TextEdit::input(InputEvent &event) {
                 consume_flag = true;
             } else if (key_args.key == KeyCode::Enter) {
                 if (key_args.pressed || key_args.repeated) {
-                    if (single_line) {
-                        if (key_args.pressed) {
-                            on_text_submitted.emit(get_text());
-                        }
-                    } else if (editable) {
+                    if (editable) {
                         if (selection_start_index != current_caret_index) {
                             delete_selection();
                         }
@@ -437,7 +424,7 @@ void TextEdit::input(InputEvent &event) {
                     }
                 }
                 consume_flag = true;
-            } else if (key_args.key == KeyCode::Tab && !single_line && !ctrl_or_cmd_held) {
+            } else if (key_args.key == KeyCode::Tab && !ctrl_or_cmd_held) {
                 if (key_args.pressed || key_args.repeated) {
                     if (editable) {
                         if (selection_start_index != current_caret_index) {
@@ -482,8 +469,8 @@ void TextEdit::input(InputEvent &event) {
                     caret_blink_timer = 0;
                     caret_moved = true;
                     consume_flag = true;
-                } else if (!single_line && (key_args.key == KeyCode::Up || key_args.key == KeyCode::Down ||
-                                            key_args.key == KeyCode::PageUp || key_args.key == KeyCode::PageDown)) {
+                } else if (key_args.key == KeyCode::Up || key_args.key == KeyCode::Down ||
+                           key_args.key == KeyCode::PageUp || key_args.key == KeyCode::PageDown) {
                     const auto lines = build_visual_lines();
                     const size_t cur_line_idx = find_line_for_caret(lines, current_caret_index);
                     if (!desired_caret_x_.has_value()) {
@@ -557,15 +544,6 @@ void TextEdit::input(InputEvent &event) {
 
                         if (numbers_only) {
                             clipboard_text = keep_numbers(clipboard_text);
-                        } else if (single_line) {
-                            std::string filtered;
-                            filtered.reserve(clipboard_text.size());
-                            for (char c : clipboard_text) {
-                                if (c != '\r' && c != '\n') {
-                                    filtered.push_back(c);
-                                }
-                            }
-                            clipboard_text = std::move(filtered);
                         } else {
                             clipboard_text = normalize_newlines(clipboard_text);
                         }
@@ -728,7 +706,7 @@ void TextEdit::draw() {
 void TextEdit::calc_minimum_size() {
     Vec2F min_size = margin_container->get_effective_minimum_size();
     const auto &text_u32 = label->get_text_u32();
-    if (!single_line && !text_u32.empty() && text_u32.back() == U'\n') {
+    if (!text_u32.empty() && text_u32.back() == U'\n') {
         min_size.y += static_cast<float>(label->get_font_size()) + label->get_line_spacing();
     }
     calculated_minimum_size = min_size;
@@ -779,27 +757,10 @@ void TextEdit::set_numbers_only(bool new_value) {
     numbers_only = new_value;
 }
 
-void TextEdit::set_single_line(bool new_value) {
-    if (single_line == new_value) {
-        return;
-    }
-    single_line = new_value;
-    if (single_line) {
-        label->set_vertical_alignment(Alignment::Center);
-        label->set_word_wrap(false);
-    } else {
-        label->set_vertical_alignment(Alignment::Begin);
-        label->set_word_wrap(word_wrap_);
-    }
-    queue_relayout();
-}
-
 void TextEdit::set_word_wrap(bool new_value) {
     word_wrap_ = new_value;
-    if (!single_line) {
-        label->set_word_wrap(new_value);
-        queue_relayout();
-    }
+    label->set_word_wrap(new_value);
+    queue_relayout();
 }
 
 bool TextEdit::get_word_wrap() const {
