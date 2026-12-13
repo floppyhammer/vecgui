@@ -17,6 +17,7 @@
 #include "nodes/ui/button/button.h"
 #include "nodes/ui/button/check_button.h"
 #include "nodes/ui/button/menu_button.h"
+#include "nodes/ui/button/option_button.h"
 #include "nodes/ui/button/radio_button.h"
 #include "nodes/ui/container/box_container.h"
 #include "nodes/ui/container/collapse_container.h"

@@ -6,6 +6,7 @@
 #include "vecgui/nodes/node.h"
 #include "vecgui/nodes/ui/button/button.h"
 #include "vecgui/nodes/ui/button/menu_button.h"
+#include "vecgui/nodes/ui/button/option_button.h"
 #include "vecgui/nodes/ui/container/box_container.h"
 #include "vecgui/nodes/ui/container/collapse_container.h"
 #include "vecgui/nodes/ui/container/grid_container.h"
@@ -939,6 +940,65 @@ void test_popup_hierarchy_and_input_blocking() {
     EXPECT_EQ(underlying_press_count, 1);
 }
 
+void test_option_button_and_menu_button() {
+    auto option_btn = std::make_shared<OptionButton>();
+    EXPECT_EQ(option_btn->get_node_type(), NodeType::OptionButton);
+    EXPECT_EQ(option_btn->get_item_count(), 0);
+    EXPECT_FALSE(option_btn->get_selected_item_index().has_value());
+
+    int selected_count = 0;
+    uint32_t last_selected = 999;
+    option_btn->on_item_selected.connect([&](uint32_t idx) {
+        selected_count++;
+        last_selected = idx;
+    });
+
+    // First item auto-selects index 0 without emitting on_item_selected.
+    option_btn->add_item("Apple", "fruit_a");
+    option_btn->add_item("Banana", "fruit_b");
+    EXPECT_EQ(option_btn->get_item_count(), 2);
+    EXPECT_TRUE(option_btn->get_selected_item_index().has_value());
+    EXPECT_EQ(option_btn->get_selected_item_index().value(), 0u);
+    EXPECT_EQ(option_btn->get_text(), "Apple");
+    EXPECT_EQ(option_btn->get_selected_item_text(), "Apple");
+    EXPECT_EQ(option_btn->get_selected_item_meta(), "fruit_a");
+    EXPECT_EQ(selected_count, 0);
+
+    // Explicit select_item updates text, selection, and emits signal.
+    option_btn->select_item(1);
+    EXPECT_EQ(option_btn->get_selected_item_index().value(), 1u);
+    EXPECT_EQ(option_btn->get_text(), "Banana");
+    EXPECT_EQ(option_btn->get_selected_item_meta(), "fruit_b");
+    EXPECT_EQ(selected_count, 1);
+    EXPECT_EQ(last_selected, 1u);
+
+    // Selecting from embedded PopupMenu updates OptionButton.
+    option_btn->get_popup_menu().lock()->on_item_selected.emit(0);
+    EXPECT_EQ(option_btn->get_selected_item_index().value(), 0u);
+    EXPECT_EQ(option_btn->get_text(), "Apple");
+    EXPECT_EQ(selected_count, 2);
+    EXPECT_EQ(last_selected, 0u);
+
+    option_btn->clear_items();
+    EXPECT_EQ(option_btn->get_item_count(), 0);
+    EXPECT_FALSE(option_btn->get_selected_item_index().has_value());
+    EXPECT_EQ(option_btn->get_text(), "");
+
+    // MenuButton keeps its own label text when a menu item is triggered.
+    auto menu_btn = std::make_shared<MenuButton>();
+    EXPECT_EQ(menu_btn->get_node_type(), NodeType::MenuButton);
+    menu_btn->set_text("File");
+    auto menu = menu_btn->get_popup_menu().lock();
+    menu->create_item("Open");
+    int about_to_popup_count = 0;
+    menu_btn->on_about_to_popup.connect([&] { about_to_popup_count++; });
+    menu_btn->trigger();
+    EXPECT_EQ(about_to_popup_count, 1);
+    EXPECT_TRUE(menu->get_visibility());
+    menu->on_item_selected.emit(0);
+    EXPECT_EQ(menu_btn->get_text(), "File");
+}
+
 } // namespace
 
 int main() {
@@ -953,6 +1013,7 @@ int main() {
     test_render_target_postorder_scheduling();
     test_filter_child_input_preserves_drag_coordinates();
     test_popup_hierarchy_and_input_blocking();
+    test_option_button_and_menu_button();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }
