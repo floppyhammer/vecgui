@@ -736,8 +736,9 @@ void LineEdit::post_draw_children() {
             if (has_focus() && editable_) {
                 auto default_theme = context->default_resource->get_default_theme();
                 StyleLine theme_caret = theme_override_caret.value_or(default_theme->text_edit.caret);
+                const float caret_alpha = 0.15f + 0.85f * (0.5f + 0.5f * std::cos(caret_blink_timer_ * 5.0f));
                 theme_caret.color.a_ =
-                    static_cast<uint8_t>(255.0f * std::ceil(std::max(0.0f, std::sin(caret_blink_timer_ * 5.0f))));
+                    static_cast<uint8_t>(static_cast<float>(theme_caret.color.a_) * caret_alpha);
 
                 const float half_w = std::max(1.0f, theme_caret.width * 0.5f);
                 const RectF caret_clip(std::max(0.0f, padding_ - half_w),

@@ -692,7 +692,8 @@ void TextEdit::draw() {
 
     // Draw blinking caret.
     if (has_focus() && editable) {
-        theme_caret.color.a_ = static_cast<uint8_t>(255.0f * std::ceil(std::max(0.0f, std::sin(caret_blink_timer * 5.0f))));
+        const float caret_alpha = 0.15f + 0.85f * (0.5f + 0.5f * std::cos(caret_blink_timer * 5.0f));
+        theme_caret.color.a_ = static_cast<uint8_t>(static_cast<float>(theme_caret.color.a_) * caret_alpha);
 
         const size_t caret_line = find_line_for_caret(lines, current_caret_index);
         const float caret_x = caret_x_on_line(lines[caret_line], current_caret_index);
