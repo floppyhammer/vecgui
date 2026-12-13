@@ -129,17 +129,17 @@ void Tooltip::calc_minimum_size() {
     label_->calc_minimum_size();
 
     const Vec2F unwrapped_size = label_->get_effective_minimum_size();
-    wrapped_layout_ = false;
 
     if (effective_max_width > 0.0f && unwrapped_size.x > effective_max_width) {
-        wrapped_layout_ = true;
         label_->set_word_wrap(true);
         label_->set_size({effective_max_width, 0.0f});
         label_->calc_minimum_size();
+        margin_container_->calc_minimum_size();
         const float wrapped_width = std::max(effective_max_width, label_->get_effective_minimum_size().x);
         calculated_minimum_size = Vec2F{wrapped_width, label_->get_effective_minimum_size().y} + margin_size;
     } else {
-        calculated_minimum_size = unwrapped_size + margin_size;
+        margin_container_->calc_minimum_size();
+        calculated_minimum_size = margin_container_->get_effective_minimum_size();
     }
 }
 
@@ -182,12 +182,6 @@ void Tooltip::adjust_layout() {
     margin_container_->set_position({0.0f, 0.0f});
     margin_container_->set_size(size);
     margin_container_->adjust_layout();
-
-    if (wrapped_layout_) {
-        const auto margin = margin_container_->get_margin();
-        label_->set_size({size.x - margin.left - margin.right, size.y - margin.top - margin.bottom});
-        label_->adjust_layout();
-    }
 }
 
 void Tooltip::set_text(const std::string &text) {

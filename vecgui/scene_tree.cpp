@@ -468,25 +468,35 @@ void SceneTree::process(double dt) {
     }
     ensure_preorder_cache();
 
-    // 4. Calculate minimum size bottom-up (flat reverse preorder LTR).
-    for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
-        Node* node = *it;
-        if (node->tree_ == this && node->is_ui_node()) {
-            auto* ui_node = static_cast<NodeUi*>(node);
-            if (ui_node->is_layout_dirty()) {
-                ui_node->calc_minimum_size();
+    // 4 & 5. Layout convergence loop (supports height-for-width widgets such as word-wrapped Labels inside containers).
+    constexpr int max_layout_passes = 3;
+    for (int pass = 0; pass < max_layout_passes; ++pass) {
+        bool any_dirty = false;
+
+        // 4. Calculate minimum size bottom-up (flat reverse preorder LTR).
+        for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
+            Node* node = *it;
+            if (node->tree_ == this && node->is_ui_node()) {
+                auto* ui_node = static_cast<NodeUi*>(node);
+                if (ui_node->is_layout_dirty()) {
+                    any_dirty = true;
+                    ui_node->calc_minimum_size();
+                }
             }
         }
-    }
+        if (!any_dirty) {
+            break;
+        }
 
-    // 5. Adjust container & anchor layouts top-down (flat forward preorder LTR).
-    for (Node* node : preorder_nodes_) {
-        if (node->tree_ == this && node->is_ui_node()) {
-            auto* ui_node = static_cast<NodeUi*>(node);
-            if (ui_node->is_layout_dirty()) {
-                ui_node->apply_anchor();
-                ui_node->adjust_layout();
-                ui_node->clear_layout_dirty();
+        // 5. Adjust container & anchor layouts top-down (flat forward preorder LTR).
+        for (Node* node : preorder_nodes_) {
+            if (node->tree_ == this && node->is_ui_node()) {
+                auto* ui_node = static_cast<NodeUi*>(node);
+                if (ui_node->is_layout_dirty()) {
+                    ui_node->apply_anchor();
+                    ui_node->adjust_layout();
+                    ui_node->clear_layout_dirty();
+                }
             }
         }
     }

@@ -74,7 +74,6 @@ private:
 
     float delay_ = 0.5f;
     float max_width_ = 360.0f;
-    bool wrapped_layout_ = false;
 };
 
 } // namespace vecgui

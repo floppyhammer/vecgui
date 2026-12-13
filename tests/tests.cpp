@@ -1096,6 +1096,7 @@ void test_tooltip_lifecycle_and_clamping() {
     tree.process(0.45);
     EXPECT_TRUE(tooltip->get_visibility());
     EXPECT_EQ(tooltip->get_text(), "Open document");
+    const float short_height = tooltip->get_size().y;
 
     // 4. Disabling input on btn_b hides its active tooltip.
     btn_b->set_input_enabled(false);
@@ -1109,7 +1110,23 @@ void test_tooltip_lifecycle_and_clamping() {
     dispatch_motion({500.0f, 300.0f}, 0.016);
     EXPECT_FALSE(tooltip->get_visibility());
 
-    // 6. Viewport clamping near bottom-right corner keeps tooltip inside 800x600.
+    // 6. Switching from short tooltip to long tooltip wraps on the very first visible frame (no single-line flash).
+    auto long_btn = std::make_shared<Button>();
+    long_btn->set_position({400.0f, 20.0f});
+    long_btn->set_size({120.0f, 40.0f});
+    long_btn->set_tooltip_text(
+        "This is a very long tooltip message that must wrap cleanly on the very first frame without flashing as a "
+        "single wide line.");
+    tree.get_root()->add_child(long_btn);
+    tree.process(0.016);
+
+    dispatch_motion({450.0f, 35.0f}, 0.016);
+    tree.process(0.45);
+    EXPECT_TRUE(tooltip->get_visibility());
+    EXPECT_TRUE(tooltip->get_size().x <= tooltip->get_max_width() + 24.0f);
+    EXPECT_TRUE(tooltip->get_size().y > short_height);
+
+    // 7. Viewport clamping near bottom-right corner keeps tooltip inside 800x600.
     dispatch_motion({780.0f, 585.0f}, 0.016);
     tree.process(0.45);
     EXPECT_TRUE(tooltip->get_visibility());
