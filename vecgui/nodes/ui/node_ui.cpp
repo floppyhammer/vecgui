@@ -584,6 +584,14 @@ AnchorFlag NodeUi::get_anchor_flag() const {
     return anchor_mode;
 }
 
+void NodeUi::set_tooltip_text(const std::string &text) {
+    tooltip_text_ = text;
+}
+
+const std::string &NodeUi::get_tooltip_text() const {
+    return tooltip_text_;
+}
+
 void NodeUi::when_parent_size_changed(Vec2F new_size) {
     queue_relayout();
     on_parent_size_changed.emit(new_size);

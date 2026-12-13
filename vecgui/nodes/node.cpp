@@ -46,6 +46,7 @@ const char *NodeNames[] = {
     "ProgressBar",
     "Popup",
     "PopupMenu",
+    "Tooltip",
 
     "NotInstantiable",
 

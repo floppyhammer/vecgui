@@ -84,6 +84,14 @@ struct ThemePalette {
 
     ColorU grid_line_color;
     ColorU grid_line_glow_color;
+
+    ColorU tooltip_bg;
+    ColorU tooltip_border;
+    ColorU tooltip_text;
+    ColorU tooltip_shadow = ColorU::transparent_black();
+    float tooltip_border_width = 1.0f;
+    float tooltip_corner_radius = 6.0f;
+    float tooltip_shadow_size = 8.0f;
 };
 
 std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
@@ -290,6 +298,20 @@ std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
         theme->grid_container.line_glow_color = p.grid_line_glow_color;
     }
 
+    // Tooltip
+    {
+        theme->tooltip.text = p.tooltip_text;
+
+        StyleBox bg;
+        bg.bg_color = p.tooltip_bg;
+        bg.border_color = p.tooltip_border;
+        bg.border_width = p.tooltip_border_width;
+        bg.corner_radius = p.tooltip_corner_radius;
+        bg.shadow_color = p.tooltip_shadow;
+        bg.shadow_size = p.tooltip_shadow_size;
+        theme->tooltip.background = bg;
+    }
+
     return theme;
 }
 
@@ -353,6 +375,11 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.grid_line_color = ColorU(148, 163, 184, 38);
     p.grid_line_glow_color = ColorU(96, 165, 250, 210);
 
+    p.tooltip_bg = ColorU(22, 25, 32, 245);
+    p.tooltip_border = ColorU(71, 80, 98, 220);
+    p.tooltip_text = ColorU(241, 245, 249);
+    p.tooltip_shadow = ColorU(0, 0, 0, 96);
+
     return build_theme(p);
 }
 
@@ -413,6 +440,11 @@ std::shared_ptr<Theme> Theme::modern_light() {
 
     p.grid_line_color = ColorU(15, 23, 42, 32);
     p.grid_line_glow_color = ColorU(37, 99, 235, 160);
+
+    p.tooltip_bg = ColorU(255, 255, 255, 250);
+    p.tooltip_border = ColorU(203, 213, 225);
+    p.tooltip_text = ColorU(15, 23, 42);
+    p.tooltip_shadow = ColorU(15, 23, 42, 36);
 
     return build_theme(p);
 }

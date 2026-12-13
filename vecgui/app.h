@@ -35,6 +35,7 @@
 #include "nodes/ui/spin_box.h"
 #include "nodes/ui/text_edit.h"
 #include "nodes/ui/texture_rect.h"
+#include "nodes/ui/tooltip.h"
 #include "nodes/ui/tree.h"
 #include "resources/default_resource.h"
 #include "scene_tree.h"

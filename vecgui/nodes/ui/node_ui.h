@@ -258,6 +258,14 @@ public:
 
     AnchorFlag get_anchor_flag() const;
 
+    void set_tooltip_text(const std::string &text);
+
+    const std::string &get_tooltip_text() const;
+
+    bool is_hovered() const {
+        return is_cursor_inside;
+    }
+
     void when_parent_size_changed(Vec2F new_size) override;
 
     /// Signals.
@@ -333,6 +341,8 @@ protected:
     float opacity_ = 1.0f;
 
     MouseFilter mouse_filter = MouseFilter::Stop;
+
+    std::string tooltip_text_;
 };
 
 } // namespace vecgui

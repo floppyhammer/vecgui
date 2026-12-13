@@ -9,6 +9,7 @@
 #include "nodes/node.h"
 #include "nodes/render_target.h"
 #include "nodes/ui/button/button.h"
+#include "nodes/ui/tooltip.h"
 #include "servers/focus_manager.h"
 
 namespace Pathfinder {
@@ -55,6 +56,14 @@ public:
 
     FocusManager* get_focus_manager() const;
 
+    Tooltip* get_tooltip() const {
+        return tooltip_.get();
+    }
+
+    void set_tooltip_delay(float delay_seconds);
+
+    float get_tooltip_delay() const;
+
     const std::vector<Node*>& get_preorder_nodes() const;
 
     void mark_topology_dirty() {
@@ -75,6 +84,10 @@ private:
 
     void init_focus_manager();
 
+    void init_tooltip();
+
+    void update_tooltip_for_motion(uint8_t window_index, Vec2F cursor_pos);
+
     void flush_tree_pending_children();
 
     void ensure_preorder_cache() const;
@@ -87,6 +100,8 @@ private:
     GuiContext* context = nullptr;
 
     std::unique_ptr<FocusManager> fallback_focus_manager_;
+
+    std::shared_ptr<Tooltip> tooltip_;
 
     bool quited = false;
 

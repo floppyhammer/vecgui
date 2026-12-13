@@ -101,6 +101,7 @@ SceneTree::SceneTree(GuiContext* context, Vec2I primary_window_size) : context(c
     primary_window->name = "Primary window";
     root = primary_window;
     root->set_tree_recursive(this);
+    init_tooltip();
 #else
     Logger::error("You are creating a windowed scene tree without a window system!");
 #endif
@@ -112,12 +113,14 @@ SceneTree::SceneTree(GuiContext* context) : context(context) {
     root = std::make_shared<RenderTarget>(Vec2I{1, 1});
     root->name = "Root";
     root->set_tree_recursive(this);
+    init_tooltip();
 }
 
 SceneTree::~SceneTree() {
     if (auto* fm = get_focus_manager()) {
         fm->clear_focus();
     }
+    tooltip_.reset();
     if (root) {
         root->set_tree_recursive(nullptr);
         root.reset();
@@ -134,6 +137,70 @@ void SceneTree::init_focus_manager() {
             context->focus_manager = fallback_focus_manager_.get();
         }
     }
+}
+
+void SceneTree::init_tooltip() {
+    if (root && !tooltip_) {
+        tooltip_ = std::make_shared<Tooltip>();
+        tooltip_->name = "Tooltip";
+        root->add_embedded_child(tooltip_);
+    }
+}
+
+void SceneTree::set_tooltip_delay(float delay_seconds) {
+    if (tooltip_) {
+        tooltip_->set_delay(delay_seconds);
+    }
+}
+
+float SceneTree::get_tooltip_delay() const {
+    return tooltip_ ? tooltip_->get_delay() : 0.0f;
+}
+
+void SceneTree::update_tooltip_for_motion(uint8_t window_index, Vec2F cursor_pos) {
+    if (!tooltip_) {
+        return;
+    }
+
+    for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
+        Node* node = *it;
+        if (node->tree_ != this || node == tooltip_.get() || !node->is_ui_node()) {
+            continue;
+        }
+        if (node->get_window_index() != window_index) {
+            continue;
+        }
+
+        auto* ui_node = static_cast<NodeUi*>(node);
+        if (!ui_node->is_hovered() || !ui_node->get_global_visibility() || !ui_node->is_globally_input_enabled()) {
+            continue;
+        }
+
+        const std::string &tip = ui_node->get_tooltip_text();
+        if (tip.empty()) {
+            continue;
+        }
+
+        Node* target_rt = root.get();
+        for (Node* p = ui_node->get_parent(); p != nullptr; p = p->get_parent()) {
+            if (p->is_render_target()) {
+                target_rt = p;
+                break;
+            }
+        }
+        if (target_rt != nullptr && tooltip_->get_parent() != target_rt) {
+            if (Node* old_parent = tooltip_->get_parent()) {
+                old_parent->remove_embedded_child(tooltip_.get());
+            }
+            target_rt->add_embedded_child(tooltip_);
+            ensure_preorder_cache();
+        }
+
+        tooltip_->schedule_tooltip(std::static_pointer_cast<NodeUi>(ui_node->shared_from_this()), tip, cursor_pos);
+        return;
+    }
+
+    tooltip_->hide_tooltip();
 }
 
 FocusManager* SceneTree::get_focus_manager() const {
@@ -332,7 +399,23 @@ void SceneTree::process(double dt) {
     if (context != nullptr && context->input_server != nullptr) {
         auto& input_queue = context->input_server->input_queue;
         if (!input_queue.empty()) {
+            bool had_mouse_motion = false;
+            uint8_t motion_window_index = 0;
+            Vec2F motion_pos{};
+
             for (auto& event : input_queue) {
+                if (tooltip_) {
+                    if ((event.type == InputEventType::MouseButton && event.args.mouse_button.pressed) ||
+                        event.type == InputEventType::MouseScroll ||
+                        (event.type == InputEventType::Key && event.args.key.pressed)) {
+                        tooltip_->hide_tooltip();
+                    } else if (event.type == InputEventType::MouseMotion) {
+                        had_mouse_motion = true;
+                        motion_window_index = event.window_index;
+                        motion_pos = event.args.mouse_motion.position;
+                    }
+                }
+
                 ensure_preorder_cache();
                 priority_nodes_buffer_.clear();
                 for (auto it = preorder_nodes_.rbegin(); it != preorder_nodes_.rend(); ++it) {
@@ -370,6 +453,10 @@ void SceneTree::process(double dt) {
             }
 
             ensure_preorder_cache();
+
+            if (had_mouse_motion) {
+                update_tooltip_for_motion(motion_window_index, motion_pos);
+            }
         }
     }
 

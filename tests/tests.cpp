@@ -22,6 +22,7 @@
 #include "vecgui/nodes/ui/slider.h"
 #include "vecgui/nodes/ui/tab_bar.h"
 #include "vecgui/nodes/ui/text_edit.h"
+#include "vecgui/nodes/ui/tooltip.h"
 #include "vecgui/nodes/ui/tree.h"
 #include "vecgui/resources/default_resource.h"
 #include "vecgui/resources/font.h"
@@ -999,6 +1000,126 @@ void test_option_button_and_menu_button() {
     EXPECT_EQ(menu_btn->get_text(), "File");
 }
 
+void test_tooltip_lifecycle_and_clamping() {
+    DefaultResource default_res;
+    auto theme = Theme::modern_dark();
+    theme->font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    default_res.set_default_theme(theme);
+
+    InputServer input_server;
+    FocusManager focus_manager;
+    TextServer text_server;
+
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+
+    SceneTree tree(&ctx);
+    static_cast<RenderTarget *>(tree.get_root().get())->set_size({800, 600});
+    tree.set_tooltip_delay(0.4f);
+    EXPECT_EQ(tree.get_tooltip_delay(), 0.4f);
+
+    Tooltip *tooltip = tree.get_tooltip();
+    EXPECT_TRUE(tooltip != nullptr);
+    EXPECT_EQ(tooltip->get_node_type(), NodeType::Tooltip);
+    EXPECT_TRUE(tooltip->is_top_level_overlay());
+    EXPECT_FALSE(tooltip->get_visibility());
+
+    auto btn_a = std::make_shared<Button>();
+    btn_a->set_position({20.0f, 20.0f});
+    btn_a->set_size({120.0f, 40.0f});
+    btn_a->set_tooltip_text("Save document");
+    int btn_a_pressed = 0;
+    btn_a->on_pressed.connect([&btn_a_pressed] { btn_a_pressed++; });
+    EXPECT_EQ(btn_a->get_tooltip_text(), "Save document");
+
+    auto btn_b = std::make_shared<Button>();
+    btn_b->set_position({200.0f, 20.0f});
+    btn_b->set_size({120.0f, 40.0f});
+    btn_b->set_tooltip_text("Open document");
+
+    auto edge_btn = std::make_shared<Button>();
+    edge_btn->set_position({700.0f, 560.0f});
+    edge_btn->set_size({90.0f, 35.0f});
+    edge_btn->set_tooltip_text("Near viewport edge");
+
+    tree.get_root()->add_child(btn_a);
+    tree.get_root()->add_child(btn_b);
+    tree.get_root()->add_child(edge_btn);
+    tree.process(0.016);
+
+    auto dispatch_motion = [&](Vec2F pos, double dt = 0.016) {
+        InputEvent ev{};
+        ev.type = InputEventType::MouseMotion;
+        ev.args.mouse_motion = {{0.0f, 0.0f}, pos};
+        input_server.input_queue.push_back(ev);
+        tree.process(dt);
+        input_server.input_queue.clear();
+    };
+
+    // 1. Hovering btn_a starts delay timer; tooltip remains hidden before 0.4s.
+    dispatch_motion({50.0f, 35.0f}, 0.15);
+    EXPECT_FALSE(tooltip->get_visibility());
+
+    // Minor mouse movement within btn_a does not reset the timer.
+    dispatch_motion({55.0f, 38.0f}, 0.15);
+    EXPECT_FALSE(tooltip->get_visibility());
+
+    // After remaining delay elapses, tooltip becomes visible with btn_a's text.
+    tree.process(0.15);
+    EXPECT_TRUE(tooltip->get_visibility());
+    EXPECT_EQ(tooltip->get_text(), "Save document");
+    EXPECT_TRUE(tooltip->get_size().x > 0.0f && tooltip->get_size().y > 0.0f);
+
+    // 2. Clicking hides tooltip immediately and still triggers btn_a (tooltip does not block input).
+    InputEvent press{};
+    press.type = InputEventType::MouseButton;
+    press.args.mouse_button = {0, true, {55.0f, 38.0f}};
+    input_server.input_queue.push_back(press);
+    tree.process(0.016);
+    input_server.input_queue.clear();
+    EXPECT_FALSE(tooltip->get_visibility());
+    EXPECT_EQ(btn_a_pressed, 1);
+
+    InputEvent release{};
+    release.type = InputEventType::MouseButton;
+    release.args.mouse_button = {0, false, {55.0f, 38.0f}};
+    input_server.input_queue.push_back(release);
+    tree.process(0.016);
+    input_server.input_queue.clear();
+
+    // 3. Moving to btn_b schedules btn_b's tooltip.
+    dispatch_motion({240.0f, 35.0f}, 0.016);
+    EXPECT_FALSE(tooltip->get_visibility());
+    tree.process(0.45);
+    EXPECT_TRUE(tooltip->get_visibility());
+    EXPECT_EQ(tooltip->get_text(), "Open document");
+
+    // 4. Disabling input on btn_b hides its active tooltip.
+    btn_b->set_input_enabled(false);
+    tree.process(0.016);
+    EXPECT_FALSE(tooltip->get_visibility());
+    btn_b->set_input_enabled(true);
+
+    // 5. Moving to empty space hides tooltip.
+    dispatch_motion({240.0f, 35.0f}, 0.45);
+    EXPECT_TRUE(tooltip->get_visibility());
+    dispatch_motion({500.0f, 300.0f}, 0.016);
+    EXPECT_FALSE(tooltip->get_visibility());
+
+    // 6. Viewport clamping near bottom-right corner keeps tooltip inside 800x600.
+    dispatch_motion({780.0f, 585.0f}, 0.016);
+    tree.process(0.45);
+    EXPECT_TRUE(tooltip->get_visibility());
+    EXPECT_EQ(tooltip->get_text(), "Near viewport edge");
+    const Vec2F tip_pos = tooltip->get_position();
+    const Vec2F tip_size = tooltip->get_size();
+    EXPECT_TRUE(tip_pos.x >= 0.0f && tip_pos.x + tip_size.x <= 800.0f);
+    EXPECT_TRUE(tip_pos.y >= 0.0f && tip_pos.y + tip_size.y <= 600.0f);
+}
+
 } // namespace
 
 int main() {
@@ -1014,6 +1135,7 @@ int main() {
     test_filter_child_input_preserves_drag_coordinates();
     test_popup_hierarchy_and_input_blocking();
     test_option_button_and_menu_button();
+    test_tooltip_lifecycle_and_clamping();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

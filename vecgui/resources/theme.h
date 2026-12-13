@@ -88,6 +88,15 @@ public:
         ColorU line_color;
         ColorU line_glow_color;
     } grid_container;
+
+    struct {
+        ColorU text;
+        StyleBox background;
+        uint32_t font_size = 18;
+        float padding_h = 10.0f;
+        float padding_v = 6.0f;
+        float max_width = 360.0f;
+    } tooltip;
 };
 
 } // namespace vecgui
