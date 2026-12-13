@@ -60,6 +60,13 @@ struct ThemePalette {
     float popup_shadow_size = 14.0f;
     float popup_item_corner_radius = 6.0f;
 
+    ColorU menu_bar_bg;
+    ColorU menu_bar_border = ColorU::transparent_black();
+    ColorU menu_bar_item_hovered;
+    ColorU menu_bar_item_pressed;
+    float menu_bar_border_width = 1.0f;
+    float menu_bar_item_corner_radius = 6.0f;
+
     ColorU input_bg;
     ColorU input_border = ColorU::transparent_black();
     ColorU input_caret;
@@ -227,6 +234,34 @@ std::shared_ptr<Theme> build_theme(const ThemePalette& p) {
         theme->popup_menu.item_hovered = item_hovered;
     }
 
+    // Menu bar
+    {
+        StyleBox bg;
+        bg.bg_color = p.menu_bar_bg;
+        bg.border_color = p.menu_bar_border;
+        bg.border_width = p.menu_bar_border_width;
+        bg.corner_radius = 0.0f;
+        theme->menu_bar.background = bg;
+
+        StyleBox item_normal;
+        item_normal.bg_color = ColorU(255, 255, 255, 0);
+        item_normal.border_width = 0.0f;
+        item_normal.corner_radius = p.menu_bar_item_corner_radius;
+        theme->menu_bar.item_normal = item_normal;
+
+        StyleBox item_hovered;
+        item_hovered.bg_color = p.menu_bar_item_hovered;
+        item_hovered.border_width = 0.0f;
+        item_hovered.corner_radius = p.menu_bar_item_corner_radius;
+        theme->menu_bar.item_hovered = item_hovered;
+
+        StyleBox item_pressed;
+        item_pressed.bg_color = p.menu_bar_item_pressed;
+        item_pressed.border_width = 0.0f;
+        item_pressed.corner_radius = p.menu_bar_item_corner_radius;
+        theme->menu_bar.item_pressed = item_pressed;
+    }
+
     // Text edit
     {
         StyleBox normal;
@@ -355,6 +390,11 @@ std::shared_ptr<Theme> Theme::modern_dark() {
     p.popup_shadow = ColorU(0, 0, 0, 110);
     p.popup_item_hovered = ColorU(96, 165, 250, 96);
 
+    p.menu_bar_bg = ColorU(22, 25, 32);
+    p.menu_bar_border = ColorU(52, 58, 70, 180);
+    p.menu_bar_item_hovered = ColorU(96, 165, 250, 64);
+    p.menu_bar_item_pressed = ColorU(96, 165, 250, 110);
+
     p.input_bg = ColorU(17, 19, 24);
     p.input_border = ColorU(52, 58, 70);
     p.input_caret = p.accent;
@@ -420,6 +460,11 @@ std::shared_ptr<Theme> Theme::modern_light() {
     p.popup_border = ColorU(226, 232, 240);
     p.popup_shadow = ColorU(15, 23, 42, 32);
     p.popup_item_hovered = ColorU(37, 99, 235, 28);
+
+    p.menu_bar_bg = ColorU(241, 245, 249);
+    p.menu_bar_border = ColorU(226, 232, 240);
+    p.menu_bar_item_hovered = ColorU(37, 99, 235, 24);
+    p.menu_bar_item_pressed = ColorU(37, 99, 235, 44);
 
     p.input_bg = ColorU(255, 255, 255);
     p.input_border = ColorU(203, 213, 225);

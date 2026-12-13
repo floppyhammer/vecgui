@@ -62,6 +62,13 @@ public:
     } popup_menu;
 
     struct {
+        StyleBox background;
+        StyleBox item_normal;
+        StyleBox item_hovered;
+        StyleBox item_pressed;
+    } menu_bar;
+
+    struct {
         StyleBox normal;
         StyleBox focused;
         StyleBox selection;

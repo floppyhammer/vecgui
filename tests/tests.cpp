@@ -16,6 +16,7 @@
 #include "vecgui/servers/translation_server.h"
 #include "vecgui/nodes/ui/label.h"
 #include "vecgui/nodes/ui/line_edit.h"
+#include "vecgui/nodes/ui/menu_bar.h"
 #include "vecgui/nodes/ui/panel.h"
 #include "vecgui/nodes/ui/popup.h"
 #include "vecgui/nodes/ui/popup_menu.h"
@@ -1254,6 +1255,179 @@ void test_line_edit_features() {
     EXPECT_TRUE(std::abs(line_edit->get_scroll_offset_x()) < 1e-3f);
 }
 
+void test_menu_bar_hover_switching_and_signals() {
+    DefaultResource default_res;
+    auto theme = Theme::modern_dark();
+    theme->font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
+    default_res.set_default_theme(theme);
+
+    InputServer input_server;
+    FocusManager focus_manager;
+    TextServer text_server;
+
+    GuiContext ctx;
+    ctx.default_resource = &default_res;
+    ctx.input_server = &input_server;
+    ctx.focus_manager = &focus_manager;
+    ctx.text_server = &text_server;
+
+    SceneTree tree(&ctx);
+    tree.notify_primary_window_size_changed({800, 600});
+
+    auto menu_bar = std::make_shared<MenuBar>();
+    EXPECT_EQ(menu_bar->get_node_type(), NodeType::MenuBar);
+    menu_bar->set_position({0.0f, 0.0f});
+    menu_bar->set_size({800.0f, 36.0f});
+
+    auto file_menu = menu_bar->add_menu("File").lock();
+    auto edit_menu = menu_bar->add_menu("Edit").lock();
+    auto view_menu = menu_bar->add_menu("View").lock();
+    EXPECT_EQ(menu_bar->get_menu_count(), 3u);
+    EXPECT_EQ(menu_bar->get_menu_title(0), "File");
+    EXPECT_EQ(menu_bar->get_menu_title(1), "Edit");
+    EXPECT_EQ(menu_bar->get_menu_title(2), "View");
+
+    file_menu->create_item("New");
+    file_menu->create_item("Open");
+    edit_menu->create_item("Undo");
+    edit_menu->create_item("Redo");
+    view_menu->create_item("Zoom In");
+
+    int opened_count = 0;
+    uint32_t last_opened_menu = 999;
+    menu_bar->on_menu_opened.connect([&](uint32_t idx) {
+        opened_count++;
+        last_opened_menu = idx;
+    });
+
+    int selected_count = 0;
+    uint32_t selected_menu = 999;
+    uint32_t selected_item = 999;
+    menu_bar->on_item_selected.connect([&](uint32_t m_idx, uint32_t i_idx) {
+        selected_count++;
+        selected_menu = m_idx;
+        selected_item = i_idx;
+    });
+
+    tree.get_root()->add_child(menu_bar);
+    tree.process(0.016);
+    tree.process(0.016);
+
+    auto dispatch = [&](const InputEvent &ev) {
+        input_server.input_queue.push_back(ev);
+        tree.process(0.016);
+        input_server.clear_events();
+    };
+
+    // Compute approximate center of each menu button from embedded HBoxContainer children.
+    auto hbox = std::dynamic_pointer_cast<HBoxContainer>(menu_bar->get_embedded_children()[0]);
+    EXPECT_TRUE(hbox != nullptr);
+    EXPECT_EQ(hbox->get_children_ref().size(), 3u);
+    auto file_btn = std::static_pointer_cast<NodeUi>(hbox->get_children_ref()[0]);
+    auto edit_btn = std::static_pointer_cast<NodeUi>(hbox->get_children_ref()[1]);
+    auto view_btn = std::static_pointer_cast<NodeUi>(hbox->get_children_ref()[2]);
+
+    const Vec2F file_center = file_btn->get_global_transform().get_position() + file_btn->get_size() * 0.5f;
+    const Vec2F edit_center = edit_btn->get_global_transform().get_position() + edit_btn->get_size() * 0.5f;
+    const Vec2F view_center = view_btn->get_global_transform().get_position() + view_btn->get_size() * 0.5f;
+
+    // 1. Hovering before any menu is open does NOT open menus.
+    InputEvent hover_edit{};
+    hover_edit.type = InputEventType::MouseMotion;
+    hover_edit.args.mouse_motion = {file_center, edit_center};
+    dispatch(hover_edit);
+    EXPECT_FALSE(menu_bar->get_active_menu_index().has_value());
+    EXPECT_FALSE(edit_menu->get_visibility());
+
+    // 2. Pressing File opens File menu immediately.
+    InputEvent press_file{};
+    press_file.type = InputEventType::MouseButton;
+    press_file.args.mouse_button = {0, true, file_center};
+    dispatch(press_file);
+    EXPECT_TRUE(menu_bar->get_active_menu_index().has_value());
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 0u);
+    EXPECT_TRUE(file_menu->get_visibility());
+    EXPECT_EQ(opened_count, 1);
+    EXPECT_EQ(last_opened_menu, 0u);
+
+    InputEvent release_file{};
+    release_file.type = InputEventType::MouseButton;
+    release_file.args.mouse_button = {0, false, file_center};
+    dispatch(release_file);
+    EXPECT_TRUE(file_menu->get_visibility());
+
+    // 3. Hovering over Edit while File is open switches directly to Edit!
+    dispatch(hover_edit);
+    EXPECT_TRUE(menu_bar->get_active_menu_index().has_value());
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 1u);
+    EXPECT_FALSE(file_menu->get_visibility());
+    EXPECT_TRUE(edit_menu->get_visibility());
+    EXPECT_EQ(opened_count, 2);
+    EXPECT_EQ(last_opened_menu, 1u);
+
+    // 4. Disabled menu does not open on hover.
+    menu_bar->set_menu_disabled(2, true);
+    InputEvent hover_view{};
+    hover_view.type = InputEventType::MouseMotion;
+    hover_view.args.mouse_motion = {edit_center, view_center};
+    dispatch(hover_view);
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 1u);
+    EXPECT_TRUE(edit_menu->get_visibility());
+    EXPECT_FALSE(view_menu->get_visibility());
+
+    // Re-enable View and hover it -> switches to View.
+    menu_bar->set_menu_disabled(2, false);
+    dispatch(hover_view);
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 2u);
+    EXPECT_TRUE(view_menu->get_visibility());
+    EXPECT_FALSE(edit_menu->get_visibility());
+
+    // 5. Left/Right arrow keys navigate adjacent menus.
+    InputEvent right_key{};
+    right_key.type = InputEventType::Key;
+    right_key.args.key = {KeyCode::Right, true, false, false};
+    dispatch(right_key);
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 0u);
+    EXPECT_TRUE(file_menu->get_visibility());
+
+    InputEvent left_key{};
+    left_key.type = InputEventType::Key;
+    left_key.args.key = {KeyCode::Left, true, false, false};
+    dispatch(left_key);
+    EXPECT_EQ(*menu_bar->get_active_menu_index(), 2u);
+    EXPECT_TRUE(view_menu->get_visibility());
+
+    // 6. Item selection forwards menu_index and item_index.
+    view_menu->on_item_selected.emit(0);
+    EXPECT_EQ(selected_count, 1);
+    EXPECT_EQ(selected_menu, 2u);
+    EXPECT_EQ(selected_item, 0u);
+
+    // 7. Clicking active menu button closes it; Escape also closes active menu.
+    menu_bar->open_menu(0);
+    EXPECT_TRUE(file_menu->get_visibility());
+    dispatch(press_file);
+    dispatch(release_file);
+    EXPECT_FALSE(file_menu->get_visibility());
+    EXPECT_FALSE(menu_bar->get_active_menu_index().has_value());
+
+    menu_bar->open_menu(1);
+    EXPECT_TRUE(edit_menu->get_visibility());
+    InputEvent esc_ev{};
+    esc_ev.type = InputEventType::Key;
+    esc_ev.args.key = {KeyCode::Escape, true, false, false};
+    dispatch(esc_ev);
+    EXPECT_FALSE(edit_menu->get_visibility());
+    EXPECT_FALSE(menu_bar->get_active_menu_index().has_value());
+
+    // 8. remove_menu and clear_menus work cleanly.
+    menu_bar->remove_menu(1);
+    EXPECT_EQ(menu_bar->get_menu_count(), 2u);
+    EXPECT_EQ(menu_bar->get_menu_title(1), "View");
+    menu_bar->clear_menus();
+    EXPECT_EQ(menu_bar->get_menu_count(), 0u);
+}
+
 } // namespace
 
 int main() {
@@ -1271,6 +1445,7 @@ int main() {
     test_option_button_and_menu_button();
     test_tooltip_lifecycle_and_clamping();
     test_line_edit_features();
+    test_menu_bar_hover_switching_and_signals();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

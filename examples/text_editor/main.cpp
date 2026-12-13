@@ -98,20 +98,11 @@ public:
             edit->on_text_changed.disconnect(text_changed_conn_);
             edit->on_caret_moved.disconnect(caret_moved_conn_);
         }
-        if (auto btn = new_button_.lock()) {
-            btn->on_triggered.disconnect(new_btn_conn_);
-        }
-        if (auto btn = open_button_.lock()) {
-            btn->on_triggered.disconnect(open_btn_conn_);
-        }
-        if (auto btn = save_button_.lock()) {
-            btn->on_triggered.disconnect(save_btn_conn_);
-        }
         if (auto btn = refresh_button_.lock()) {
             btn->on_triggered.disconnect(refresh_btn_conn_);
         }
-        if (auto btn = wrap_button_.lock()) {
-            btn->on_toggled.disconnect(wrap_btn_conn_);
+        if (auto mb = menu_bar_.lock()) {
+            mb->on_item_selected.disconnect(menu_bar_conn_);
         }
     }
 
@@ -137,27 +128,22 @@ private:
     std::weak_ptr<Tree> file_tree_;
     std::weak_ptr<TextEdit> editor_;
     std::weak_ptr<ScrollContainer> editor_scroll_;
-    std::weak_ptr<Label> title_label_;
     std::weak_ptr<Label> status_left_label_;
     std::weak_ptr<Label> status_right_label_;
     std::weak_ptr<Label> sidebar_header_label_;
     std::weak_ptr<FileDialog> file_dialog_;
 
-    std::weak_ptr<Button> new_button_;
-    std::weak_ptr<Button> open_button_;
-    std::weak_ptr<Button> save_button_;
     std::weak_ptr<Button> refresh_button_;
-    std::weak_ptr<CheckButton> wrap_button_;
+    std::weak_ptr<MenuBar> menu_bar_;
+    std::weak_ptr<Panel> sidebar_panel_;
+    uint32_t editor_font_size_ = 16;
 
     SignalConnectionId tree_select_conn_ = 0;
     SignalConnectionId tree_collapse_conn_ = 0;
     SignalConnectionId text_changed_conn_ = 0;
     SignalConnectionId caret_moved_conn_ = 0;
-    SignalConnectionId new_btn_conn_ = 0;
-    SignalConnectionId open_btn_conn_ = 0;
-    SignalConnectionId save_btn_conn_ = 0;
     SignalConnectionId refresh_btn_conn_ = 0;
-    SignalConnectionId wrap_btn_conn_ = 0;
+    SignalConnectionId menu_bar_conn_ = 0;
 
     void on_ready() override {
         auto context = get_context();
@@ -188,61 +174,37 @@ private:
         main_vbox->set_separation(0);
         root_panel->add_child(main_vbox);
 
-        // --- Top Toolbar ---
-        auto toolbar_panel = std::make_shared<Panel>();
-        toolbar_panel->set_container_sizing_h(ContainerSizingFlag::Fill);
-        toolbar_panel->set_custom_minimum_size({0, 42});
+        // --- Top Menu Bar ---
+        auto menu_bar = std::make_shared<MenuBar>();
+        menu_bar->set_container_sizing_h(ContainerSizingFlag::Fill);
+        menu_bar->set_bar_height(30.0f);
         {
-            StyleBox tb_bg;
-            tb_bg.bg_color = ColorU(33, 36, 43, 255);
-            tb_bg.border_color = ColorU(52, 56, 66, 255);
-            tb_bg.border_width = 1;
-            tb_bg.corner_radius = 0;
-            toolbar_panel->theme_override_bg_ = tb_bg;
+            StyleBox mb_bg;
+            mb_bg.bg_color = ColorU(28, 31, 38, 255);
+            mb_bg.border_color = ColorU(48, 52, 62, 255);
+            mb_bg.border_width = 1;
+            mb_bg.corner_radius = 0;
+            menu_bar->theme_override_bg = mb_bg;
         }
-        main_vbox->add_child(toolbar_panel);
+        main_vbox->add_child(menu_bar);
+        menu_bar_ = menu_bar;
 
-        auto toolbar_margin = std::make_shared<MarginContainer>();
-        toolbar_margin->set_margin({10, 6, 10, 6});
-        toolbar_margin->set_anchor_flag(AnchorFlag::FullRect);
-        toolbar_panel->add_child(toolbar_margin);
+        auto file_menu = menu_bar->add_menu("File").lock();
+        file_menu->create_item("New");
+        file_menu->create_item("Open...");
+        file_menu->create_item("Save");
+        file_menu->create_item("Refresh Tree");
 
-        auto toolbar_hbox = std::make_shared<HBoxContainer>();
-        toolbar_hbox->set_separation(8);
-        toolbar_margin->add_child(toolbar_hbox);
+        auto edit_menu = menu_bar->add_menu("Edit").lock();
+        edit_menu->create_item("Toggle Read-Only");
+        edit_menu->create_item("Clear Editor");
 
-        auto make_toolbar_btn = [](const std::string &text) {
-            auto btn = std::make_shared<Button>();
-            btn->set_text(text);
-            btn->set_custom_minimum_size({68, 28});
-            return btn;
-        };
-
-        auto new_btn = make_toolbar_btn("New");
-        auto open_btn = make_toolbar_btn("Open...");
-        auto save_btn = make_toolbar_btn("Save");
-        toolbar_hbox->add_child(new_btn);
-        toolbar_hbox->add_child(open_btn);
-        toolbar_hbox->add_child(save_btn);
-        new_button_ = new_btn;
-        open_button_ = open_btn;
-        save_button_ = save_btn;
-
-        auto wrap_btn = std::make_shared<CheckButton>();
-        wrap_btn->set_text("Word Wrap");
-        wrap_btn->set_toggled_no_signal(false);
-        toolbar_hbox->add_child(wrap_btn);
-        wrap_button_ = wrap_btn;
-
-        auto title_label = std::make_shared<Label>();
-        title_label->set_text("Untitled");
-        title_label->set_font_size(16);
-        title_label->set_horizontal_alignment(Alignment::End);
-        title_label->set_vertical_alignment(Alignment::Center);
-        title_label->set_container_sizing_h(ContainerSizingFlag::Fill);
-        title_label->set_container_sizing_v(ContainerSizingFlag::Fill);
-        toolbar_hbox->add_child(title_label);
-        title_label_ = title_label;
+        auto view_menu = menu_bar->add_menu("View").lock();
+        view_menu->create_item("Toggle Word Wrap");
+        view_menu->create_item("Zoom In");
+        view_menu->create_item("Zoom Out");
+        view_menu->create_item("Reset Zoom");
+        view_menu->create_item("Toggle Sidebar");
 
         // --- Main Split Area (Left Directory Sidebar | Right Text Editor) ---
         auto split_container = std::make_shared<SplitContainer>();
@@ -255,6 +217,7 @@ private:
 
         // Left Sidebar Panel
         auto sidebar_panel = std::make_shared<Panel>();
+        sidebar_panel_ = sidebar_panel;
         sidebar_panel->set_custom_minimum_size({180, 120});
         {
             StyleBox sb_bg;
@@ -410,33 +373,15 @@ private:
             }
         });
 
-        new_btn_conn_ = new_btn->on_triggered.connect([self_weak] {
-            if (auto self = self_weak.lock()) {
-                self->new_file();
-            }
-        });
-
-        open_btn_conn_ = open_btn->on_triggered.connect([self_weak] {
-            if (auto self = self_weak.lock()) {
-                self->open_file_via_dialog();
-            }
-        });
-
-        save_btn_conn_ = save_btn->on_triggered.connect([self_weak] {
-            if (auto self = self_weak.lock()) {
-                self->save_current_file();
-            }
-        });
-
         refresh_btn_conn_ = refresh_btn->on_triggered.connect([self_weak] {
             if (auto self = self_weak.lock()) {
                 self->populate_root_directory();
             }
         });
 
-        wrap_btn_conn_ = wrap_btn->on_toggled.connect([self_weak](bool enabled) {
+        menu_bar_conn_ = menu_bar->on_item_selected.connect([self_weak](uint32_t menu_idx, uint32_t item_idx) {
             if (auto self = self_weak.lock()) {
-                self->set_word_wrap(enabled);
+                self->handle_menu_item_selected(menu_idx, item_idx);
             }
         });
 
@@ -726,6 +671,67 @@ private:
         }
     }
 
+    void handle_menu_item_selected(uint32_t menu_idx, uint32_t item_idx) {
+        auto edit = editor_.lock();
+        if (menu_idx == 0) {
+            // File
+            if (item_idx == 0) {
+                new_file();
+            } else if (item_idx == 1) {
+                open_file_via_dialog();
+            } else if (item_idx == 2) {
+                save_current_file();
+            } else if (item_idx == 3) {
+                populate_root_directory();
+                status_message_ = "Refreshed file tree.";
+                update_ui_labels();
+            }
+        } else if (menu_idx == 1) {
+            // Edit
+            if (item_idx == 0 && edit) {
+                const bool next_editable = !edit->is_editable();
+                edit->set_editable(next_editable);
+                status_message_ = next_editable ? "Editor: Editable" : "Editor: Read-Only";
+                update_ui_labels();
+            } else if (item_idx == 1 && edit) {
+                edit->set_text("");
+                is_modified_ = true;
+                status_message_ = "Cleared editor content.";
+                update_ui_labels();
+            }
+        } else if (menu_idx == 2) {
+            // View
+            if (item_idx == 0 && edit) {
+                const bool next_wrap = !edit->get_word_wrap();
+                set_word_wrap(next_wrap);
+                status_message_ = next_wrap ? "Word Wrap: ON" : "Word Wrap: OFF";
+                update_ui_labels();
+            } else if (item_idx == 1 && edit) {
+                editor_font_size_ = std::min<uint32_t>(32, editor_font_size_ + 2);
+                edit->set_font_size(editor_font_size_);
+                status_message_ = "Font Size: " + std::to_string(editor_font_size_);
+                update_ui_labels();
+            } else if (item_idx == 2 && edit) {
+                editor_font_size_ = std::max<uint32_t>(10, editor_font_size_ - 2);
+                edit->set_font_size(editor_font_size_);
+                status_message_ = "Font Size: " + std::to_string(editor_font_size_);
+                update_ui_labels();
+            } else if (item_idx == 3 && edit) {
+                editor_font_size_ = 16;
+                edit->set_font_size(editor_font_size_);
+                status_message_ = "Font Size reset to 16";
+                update_ui_labels();
+            } else if (item_idx == 4) {
+                if (auto sidebar = sidebar_panel_.lock()) {
+                    const bool next_vis = !sidebar->get_visibility();
+                    sidebar->set_visibility(next_vis);
+                    status_message_ = next_vis ? "Sidebar: Shown" : "Sidebar: Hidden";
+                    update_ui_labels();
+                }
+            }
+        }
+    }
+
     void handle_editor_text_changed() {
         is_modified_ = true;
         update_ui_labels();
@@ -766,12 +772,9 @@ private:
             file_name += " *";
         }
 
-        if (auto title = title_label_.lock()) {
-            title->set_text(file_name);
-        }
-
         if (auto left = status_left_label_.lock()) {
-            left->set_text(status_message_.empty() ? root_dir_.string() : status_message_);
+            const std::string detail = status_message_.empty() ? root_dir_.string() : status_message_;
+            left->set_text(file_name + "  |  " + detail);
         }
 
         if (auto right = status_right_label_.lock()) {

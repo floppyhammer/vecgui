@@ -47,6 +47,7 @@ enum class NodeType {
     ProgressBar,
     Popup,
     PopupMenu,
+    MenuBar,
     Tooltip,
 
     NotInstantiable,
