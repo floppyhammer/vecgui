@@ -19,8 +19,13 @@ option(VECGUI_WINDOW "Build with GLFW dependency and window management" ON)
 
 file(GLOB_RECURSE VECGUI_SRC_FILES CONFIGURE_DEPENDS
         vecgui/*.cpp
-        third_party/tinyfiledialogs/tinyfiledialogs.c
 )
+
+if (NOT ANDROID)
+    list(APPEND VECGUI_SRC_FILES
+            third_party/tinyfiledialogs/tinyfiledialogs.c
+    )
+endif ()
 
 if (NOT VECGUI_WINDOW)
     list(REMOVE_ITEM VECGUI_SRC_FILES
