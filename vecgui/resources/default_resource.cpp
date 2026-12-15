@@ -2,6 +2,7 @@
 
 #include "font.h"
 #include "opensans_regular_ttf.h"
+#include "vecgui/servers/engine.h"
 #include "vecgui/servers/text_server.h"
 
 #if defined(__APPLE__)
@@ -16,8 +17,11 @@ void DefaultResource::init(GuiContext* context, const std::shared_ptr<Theme>& th
     default_font = Font::from_memory(std::vector<char>(std::begin(DEFAULT_FONT_DATA), std::end(DEFAULT_FONT_DATA)));
     assert(default_font);
 
-    // We load fallback fonts differently on iOS.
+    // We load fallback fonts differently on iOS and headless Android OffscreenApp.
 #if !(defined(__APPLE__) && TARGET_OS_IPHONE)
+#ifdef __ANDROID__
+    if (context->engine->asset_manager != nullptr) {
+#endif
     auto text_server = context->text_server;
     auto ns = Font::from_file(context, get_asset_dir("fonts/NotoSans-Regular.ttf"));
     text_server->register_fallback_font(Script::Common, ns);
@@ -55,6 +59,9 @@ void DefaultResource::init(GuiContext* context, const std::shared_ptr<Theme>& th
 
     // Emoji.
     text_server->register_emoji_font(Font::from_file(context, get_asset_dir("fonts/NotoColorEmoji-Regular.ttf")));
+#ifdef __ANDROID__
+    }
+#endif
 #endif
 }
 
