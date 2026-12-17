@@ -1,5 +1,7 @@
 #include "default_resource.h"
 
+#include <filesystem>
+
 #include "font.h"
 #include "opensans_regular_ttf.h"
 #include "vecgui/servers/engine.h"
@@ -10,6 +12,21 @@
 #endif
 
 namespace vecgui {
+
+namespace {
+
+std::shared_ptr<Font> load_optional_font(GuiContext* context, const std::string& rel_path) {
+    const auto path = get_asset_dir(rel_path);
+#ifndef __ANDROID__
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec)) {
+        return nullptr;
+    }
+#endif
+    return Font::from_file(context, path);
+}
+
+} // namespace
 
 void DefaultResource::init(GuiContext* context, const std::shared_ptr<Theme>& theme) {
     default_theme = theme ? theme : Theme::modern_dark();
@@ -23,42 +40,30 @@ void DefaultResource::init(GuiContext* context, const std::shared_ptr<Theme>& th
     if (context->engine->asset_manager != nullptr) {
 #endif
     auto text_server = context->text_server;
-    auto ns = Font::from_file(context, get_asset_dir("fonts/NotoSans-Regular.ttf"));
-    text_server->register_fallback_font(Script::Common, ns);
-    text_server->register_fallback_font(Script::Arabic,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansArabic-Regular.ttf")));
-    text_server->register_fallback_font(Script::Armenian,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansArmenian-Regular.ttf")));
-    text_server->register_fallback_font(Script::Hangul,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansKR-Regular.ttf")));
-    text_server->register_fallback_font(Script::Han,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansSC-Regular.ttf")));
-    auto jp = Font::from_file(context, get_asset_dir("fonts/NotoSansJP-Regular.ttf"));
+
+    struct FallbackEntry {
+        Script script;
+        const char* path;
+    };
+    constexpr FallbackEntry fallback_entries[] = {
+        { Script::Common, "fonts/NotoSans-Regular.ttf" },
+        { Script::Arabic, "fonts/NotoSansArabic-Regular.ttf" },
+        { Script::Armenian, "fonts/NotoSansArmenian-Regular.ttf" },
+        { Script::Hangul, "fonts/NotoSansKR-Regular.ttf" },
+        { Script::Han, "fonts/NotoSansSC-Regular.ttf" },
+        { Script::Bengali, "fonts/NotoSansBengali-Regular.ttf" },
+        { Script::Thai, "fonts/NotoSansThai-Regular.ttf" },
+    };
+    for (const auto& entry : fallback_entries) {
+        text_server->register_fallback_font(entry.script, load_optional_font(context, entry.path));
+    }
+
+    auto jp = load_optional_font(context, "fonts/NotoSansJP-Regular.ttf");
     text_server->register_fallback_font(Script::Hiragana, jp);
     text_server->register_fallback_font(Script::Katakana, jp);
-    text_server->register_fallback_font(Script::Bengali,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansBengali-Regular.ttf")));
-    text_server->register_fallback_font(Script::Thai,
-                                        Font::from_file(context, get_asset_dir("fonts/NotoSansThai-Regular.ttf")));
-
-    // text_server->register_fallback_font(Script::Georgian,
-    //                                 Font::from_file(context, get_asset_dir("fonts/NotoSansGeorgian-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Gujarati,
-    //                                     Font::from_file(context,
-    //                                     get_asset_dir("fonts/NotoSansGujarati-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Kannada,
-    //                                 Font::from_file(context, get_asset_dir("fonts/NotoSansKannada-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Khmer,
-    //                                     Font::from_file(context, get_asset_dir("fonts/NotoSansKhmer-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Malayalam,
-    //                                 Font::from_file(context, get_asset_dir("fonts/NotoSansMalayalam-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Tamil,
-    //                                     Font::from_file(context, get_asset_dir("fonts/NotoSansTamil-Regular.ttf")));
-    // text_server->register_fallback_font(Script::Ethiopic,
-    //                                 Font::from_file(context, get_asset_dir("fonts/NotoSansEthiopic-Regular.ttf")));
 
     // Emoji.
-    text_server->register_emoji_font(Font::from_file(context, get_asset_dir("fonts/NotoColorEmoji-Regular.ttf")));
+    text_server->register_emoji_font(load_optional_font(context, "fonts/NotoColorEmoji-Regular.ttf"));
 #ifdef __ANDROID__
     }
 #endif

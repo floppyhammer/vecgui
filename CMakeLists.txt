@@ -16,6 +16,8 @@ option(VECGUI_FRIBIDI "Use fribidi instead of icu" ON)
 option(VECGUI_BUILD_EXAMPLES "Build native examples" OFF)
 option(VECGUI_BUILD_TESTS "Build unit tests" OFF)
 option(VECGUI_WINDOW "Build with GLFW dependency and window management" ON)
+option(VECGUI_BUNDLE_ALL_FONTS "Bundle all fallback and emoji fonts from assets/fonts" ON)
+set(VECGUI_FONTS "" CACHE STRING "Font filenames under assets/fonts to bundle when VECGUI_BUNDLE_ALL_FONTS is OFF")
 
 file(GLOB_RECURSE VECGUI_SRC_FILES CONFIGURE_DEPENDS
         vecgui/*.cpp
@@ -61,12 +63,42 @@ endif ()
 # Change to SHARED if you need to build an APPLE framework.
 add_library(vecgui STATIC ${VECGUI_SRC_FILES})
 
+set(VECGUI_ASSETS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets" CACHE INTERNAL "Path to vecgui assets directory")
+
+# Copy vecgui assets to a target's destination directory, respecting VECGUI_BUNDLE_ALL_FONTS / VECGUI_FONTS.
+function(vecgui_copy_assets TARGET_NAME DEST_DIR)
+    set(_font_cmds)
+    if (VECGUI_BUNDLE_ALL_FONTS)
+        list(APPEND _font_cmds
+                COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${VECGUI_ASSETS_DIR}/fonts"
+                "${DEST_DIR}/fonts"
+        )
+    else ()
+        list(APPEND _font_cmds
+                COMMAND ${CMAKE_COMMAND} -E remove_directory "${DEST_DIR}/fonts"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${DEST_DIR}/fonts"
+        )
+        foreach (_font_file IN LISTS VECGUI_FONTS)
+            list(APPEND _font_cmds
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${VECGUI_ASSETS_DIR}/fonts/${_font_file}"
+                    "${DEST_DIR}/fonts/${_font_file}"
+            )
+        endforeach ()
+    endif ()
+
+    add_custom_command(TARGET "${TARGET_NAME}" POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${DEST_DIR}"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${VECGUI_ASSETS_DIR}/icons" "${DEST_DIR}/icons"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VECGUI_ASSETS_DIR}/color_picker_hue.png" "${DEST_DIR}/color_picker_hue.png"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VECGUI_ASSETS_DIR}/duck.png" "${DEST_DIR}/duck.png"
+            ${_font_cmds}
+    )
+endfunction()
+
 # Copy the assets to the runtime output directory.
-add_custom_command(TARGET vecgui POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_CURRENT_SOURCE_DIR}/assets
-        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
-)
+vecgui_copy_assets(vecgui "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets")
 
 if (VECGUI_WINDOW)
     target_compile_definitions(vecgui PUBLIC VECGUI_USE_WINDOW)
