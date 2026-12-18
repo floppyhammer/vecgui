@@ -8,10 +8,6 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include <stb/stb_truetype.h>
 
-// For debugging glyph bitmap
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include <stb/stb_image_write.h>
-
 #include <fribidi.h>
 
 #include <hb-ot.h>
@@ -827,32 +823,6 @@ void Font::get_glyphs(TextServer *text_server,
                         glyph.y_offset = (float)pos.y_offset * scale * -1.0;
 
                         glyph.x_advance = (float)pos.x_advance * scale;
-
-                        // Debug
-                        // {
-                        //     int bitmap_width;
-                        //     int bitmap_height;
-                        //     int bitmap_xoffset;
-                        //     int bitmap_yoffset;
-                        //
-                        //     auto bitmap_data = stbtt_GetGlyphBitmap(&stbtt_info,
-                        //                                             scale,
-                        //                                             scale,
-                        //                                             glyph.index,
-                        //                                             &bitmap_width,
-                        //                                             &bitmap_height,
-                        //                                             &bitmap_xoffset,
-                        //                                             &bitmap_yoffset);
-                        //
-                        //     stbi_write_png(("glyph_bitmap_" + glyph.text + ".png").c_str(),
-                        //                    bitmap_width,
-                        //                    bitmap_height,
-                        //                    1,
-                        //                    bitmap_data,
-                        //                    bitmap_width);
-                        //
-                        //     int _ = 0;
-                        // }
 
                         para_width += glyph.x_advance;
 
