@@ -89,7 +89,6 @@ function(vecgui_copy_assets TARGET_NAME DEST_DIR)
             COMMAND ${CMAKE_COMMAND} -E make_directory "${DEST_DIR}"
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${VECGUI_ASSETS_DIR}/icons" "${DEST_DIR}/icons"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VECGUI_ASSETS_DIR}/color_picker_hue.png" "${DEST_DIR}/color_picker_hue.png"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VECGUI_ASSETS_DIR}/duck.png" "${DEST_DIR}/duck.png"
             ${_font_cmds}
     )
 endfunction()
