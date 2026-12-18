@@ -12,7 +12,6 @@ if (UNIX AND NOT APPLE AND NOT ANDROID)
 endif ()
 
 option(VECGUI_VULKAN "Use Vulkan instead of OpenGL" ON)
-option(VECGUI_FRIBIDI "Use fribidi instead of icu" ON)
 option(VECGUI_BUILD_EXAMPLES "Build native examples" OFF)
 option(VECGUI_BUILD_TESTS "Build unit tests" OFF)
 option(VECGUI_WINDOW "Build with GLFW dependency and window management" ON)
@@ -56,8 +55,6 @@ if (APPLE)
     )
 
     file(GLOB VECGUI_SRC_FILES ${VECGUI_SRC_FILES} ${VECGUI_SRC_FILES_APPLE} ${VECGUI_HDR_FILES} ${PATHFINDER_HDR_FILES})
-
-    set(VECGUI_FRIBIDI ON)
 endif ()
 
 # Change to SHARED if you need to build an APPLE framework.
@@ -204,28 +201,8 @@ if (LINUX)
     target_link_libraries(vecgui PUBLIC tbb)
 endif ()
 
-if (NOT VECGUI_FRIBIDI)
-    if (WIN32)
-        # Fix "too many characters in constant" error when using CMake with MSVC.
-        string(APPEND CMAKE_CXX_FLAGS " /utf-8")
-
-        target_link_libraries(vecgui PUBLIC icu)
-    elseif (LINUX)
-        # icu4c.
-        find_package(ICU 70.0 COMPONENTS uc i18n REQUIRED)
-
-        target_link_libraries(vecgui PUBLIC ICU::uc ICU::i18n)
-    endif ()
-endif ()
-
-if (VECGUI_FRIBIDI)
-    # Alternative to icu4c. If the target platform comes with ICU, we just use it.
-    # Else, we build fribidi. It's too cumbersome to build ICU ourselves.
-    add_subdirectory("third_party/fribidi-1.0.16")
-    target_link_libraries(vecgui PUBLIC fribidi)
-
-    target_compile_definitions(vecgui PUBLIC VECGUI_USE_FRIBIDI)
-endif ()
+add_subdirectory("third_party/fribidi-1.0.16")
+target_link_libraries(vecgui PUBLIC fribidi)
 
 # Build examples.
 if (VECGUI_BUILD_EXAMPLES)

@@ -12,22 +12,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb/stb_image_write.h>
 
-#ifndef VECGUI_USE_FRIBIDI
-    #ifdef _WIN32
-        // With Windows 10 Fall Creators Update and later, you can just include the single header <icu.h>.
-        // See https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-
-        #include <icu.h>
-    #elif __linux__
-        #include <unicode/ubidi.h>
-        #include <unicode/ubrk.h>
-        #include <unicode/uclean.h>
-        #include <unicode/udata.h>
-        #include <unicode/uscript.h>
-        #include <unicode/utypes.h>
-    #endif
-#else
-    #include <fribidi.h>
-#endif
+#include <fribidi.h>
 
 #include <hb-ot.h>
 #include <hb.h>
@@ -544,292 +529,7 @@ Pathfinder::Path2d Font::get_glyph_path(uint16_t glyph_index, float scale) const
     return path;
 }
 
-#ifndef VECGUI_USE_FRIBIDI
-
-// Not font fallback when using ICU.
-
-void Font::get_glyphs(TextServer *text_server,
-                      const std::string &text,
-                      uint32_t font_size,
-                      std::vector<Glyph> &glyphs,
-                      std::vector<Line> &paragraphs) {
-    glyphs.clear();
-    paragraphs.clear();
-
-    #ifdef ICU_STATIC_DATA
-    static bool icu_data_loaded = false;
-    if (!icu_data_loaded) {
-        UErrorCode err = U_ZERO_ERROR;
-        u_init(&err); // Do not check for errors, since we only load part of the data.
-        icu_data_loaded = true;
-    }
-    #else
-    // Load data manually.
-    #endif
-
-    uint32_t units_per_em = hb_face_get_upem(harfbuzz_data->face);
-
-    // Note: don't use icu::UnicodeString, it doesn't work. Use plain UChar* instead.
-
-    std::u16string text_u16;
-    utf8_to_utf16(text, text_u16);
-
-    const UChar *uchar_data = text_u16.c_str();
-    const int32_t uchar_count = text_u16.length();
-
-    // Bidi for the whole text (paragraphs).
-    UBiDi *para_bidi = ubidi_open();
-    // Bidi for a paragraph (lines).
-    // This would a child bidi of para_bidi. The order to destroy them matters.
-    UBiDi *line_bidi = ubidi_open();
-
-    UErrorCode error_code = U_ZERO_ERROR;
-
-    do {
-        // Paragraphs are seperated by line breaks.
-        //        std::cout << "Paragraphs: " << text << std::endl;
-
-        // Set paragraphs.
-        ubidi_setPara(para_bidi, uchar_data, uchar_count, UBIDI_DEFAULT_LTR, nullptr, &error_code);
-        if (!U_SUCCESS(error_code)) {
-            Logger::error("ubidi_setPara() failed!", "vecgui");
-            break;
-        }
-
-        int32_t para_count = ubidi_countParagraphs(para_bidi);
-
-        // Go through paragraphs.
-        for (int32_t para_index = 0; para_index < para_count; para_index++) {
-            // Paragraph start and end in the whole text. Unit: u16char.
-            int32_t para_start, para_end;
-            UBiDiLevel para_level;
-            ubidi_getParagraphByIndex(para_bidi, para_index, &para_start, &para_end, &para_level, &error_code);
-
-            if (!U_SUCCESS(error_code)) {
-                Logger::error("ubidi_getParagraphByIndex() failed!", "vecgui");
-                break;
-            }
-
-            //            std::string para_text = to_utf8(text_u16.substr(para_start, para_end));
-            //            std::cout << "Paragraph text: " << para_text << std::endl;
-            //            std::cout << "Paragraph range: " << para_start << " -> " << para_end << std::endl;
-
-            // Set a paragraph (lines).
-            ubidi_setLine(para_bidi, para_start, para_end, line_bidi, &error_code);
-            if (!U_SUCCESS(error_code)) {
-                Logger::error("ubidi_setLine failed!", "vecgui");
-                break;
-            }
-
-            bool para_is_rtl = false;
-
-            // The width of the paragraph in a single line.
-            float para_width = 0;
-
-            // The first glyph in the new paragraph.
-            size_t para_glyph_start = glyphs.size();
-
-            // Get run count in the current paragraph.
-            int32_t run_count = ubidi_countRuns(line_bidi, &error_code);
-
-            // Go through runs.
-            for (int32_t run_index = 0; run_index < run_count; run_index++) {
-                // Run start and end in the paragraph. Unit: u16char.
-                int32_t logical_start, length;
-                UBiDiDirection dir = ubidi_getVisualRun(line_bidi, run_index, &logical_start, &length);
-
-                bool run_is_rtl = dir == UBIDI_RTL;
-
-                para_is_rtl |= run_is_rtl;
-
-                // Get run text from the whole text.
-                std::u16string run_text_u16 = text_u16.substr(para_start + logical_start, length);
-
-                std::string run_text = utf16_to_utf8(run_text_u16);
-
-                std::u32string run_text_u32;
-                utf8_to_utf32(run_text, run_text_u32);
-
-                //                std::cout << "Visual run in paragraph: \t" << run_index << "\t" << run_is_rtl << "\t"
-                //                << logical_start
-                //                          << '\t' << length << '\t' << run_text << std::endl;
-
-                auto run_script = get_text_script(run_text_u32).front().first;
-
-                Font *font_to_use = this;
-                if (allow_fallback && !glyphs_exist_in_font(run_text_u32, this)) {
-                    auto script_font = text_server->get_font_for_script(run_script);
-                    if (!script_font) {
-                        script_font = text_server->get_font_for_script(Script::Common);
-                    }
-
-                    if (script_font) {
-                        font_to_use = script_font.get();
-                    }
-                }
-
-                float ascent, descent;
-                float scale = font_to_use->update_metrics(font_size, ascent, descent);
-
-                // Buffers are sequences of Unicode characters that use the same font
-                // and have the same text direction, script, and language.
-                hb_buffer_t *hb_buffer = hb_buffer_create();
-
-                // Item offset and length should represent a specific run.
-                hb_buffer_add_utf16(
-                    hb_buffer, reinterpret_cast<const uint16_t *>(uchar_data), -1, para_start + logical_start, length);
-
-                hb_buffer_set_direction(hb_buffer, run_is_rtl ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
-                hb_buffer_set_script(hb_buffer, to_harfbuzz_script(run_script));
-
-                hb_shape(font_to_use->harfbuzz_data->font, hb_buffer, nullptr, 0);
-
-                unsigned int glyph_count;
-                hb_glyph_info_t *glyph_info = hb_buffer_get_glyph_infos(hb_buffer, &glyph_count);
-                hb_glyph_position_t *glyph_pos = hb_buffer_get_glyph_positions(hb_buffer, &glyph_count);
-
-                std::vector<hb_glyph_info_t> debug_glyph_info(glyph_count);
-                for (int i = 0; i < glyph_count; i++) {
-                    debug_glyph_info[i] = glyph_info[i];
-                }
-
-                // Shaped glyph positions will always be in one line (regardless of line breaks).
-                for (int i = 0; i < glyph_count; i++) {
-                    auto &info = glyph_info[i];
-                    auto &pos = glyph_pos[i];
-
-                    // Cluster unit is u16char, so it should be worked with std::u16string instead of std::string.
-                    std::optional<Pathfinder::Range> current_cluster;
-                    if (!run_is_rtl) {
-                        if (i < glyph_count - 1) {
-                            // Multiple glyphs may share the same cluster.
-                            for (int j = 1; i + j < glyph_count; j++) {
-                                if (info.cluster != glyph_info[i + j].cluster) {
-                                    current_cluster = {info.cluster, glyph_info[i + j].cluster};
-                                    break;
-                                }
-                            }
-                        }
-                        if (!current_cluster.has_value()) {
-                            current_cluster = {info.cluster, (unsigned long long)(para_start + logical_start + length)};
-                        }
-                    } else {
-                        if (i > 0) {
-                            // Multiple glyphs may share the same cluster.
-                            for (int j = 1; i - j >= 0; j++) {
-                                if (info.cluster != glyph_info[i - j].cluster) {
-                                    current_cluster = {info.cluster, glyph_info[i - j].cluster};
-                                    break;
-                                }
-                            }
-                        }
-                        if (!current_cluster.has_value()) {
-                            current_cluster = {info.cluster, (unsigned long long)(para_start + logical_start + length)};
-                        }
-                    }
-
-                    std::u16string glyph_text_u16 = text_u16.substr(current_cluster->start, current_cluster->length());
-
-                    std::string glyph_text = utf16_to_utf8(glyph_text_u16);
-                    //                    std::cout << "Glyph text: " << glyph_text << std::endl;
-
-                    // One glyph may have multiple codepoints.
-                    // E.g. स् = स + ्
-                    std::u32string glyph_text_u32;
-                    utf8_to_utf32(glyph_text, glyph_text_u32);
-
-                    Glyph glyph;
-
-                    glyph.start = current_cluster->start;
-                    glyph.end = current_cluster->end;
-
-                    glyph.ascent = ascent;
-                    glyph.descent = descent;
-
-                    glyph.codepoints = glyph_text_u32;
-
-                    glyph.text = glyph_text;
-
-                    // Codepoint property is replaced with glyph ID after shaping.
-                    glyph.index = info.codepoint;
-
-                    glyph.script = run_script;
-
-                    // Mark line breaks, so they're not drawn.
-                    if (glyph_text == "\n") {
-                        glyph.skip_drawing = true;
-                    } else {
-                        glyph.x_offset = (float)pos.x_offset * scale;
-                        glyph.y_offset = (float)pos.y_offset * scale * -1.0;
-
-                        glyph.x_advance = (float)pos.x_advance * scale;
-
-                        // Debug
-                        // {
-                        //     int bitmap_width;
-                        //     int bitmap_height;
-                        //     int bitmap_xoffset;
-                        //     int bitmap_yoffset;
-                        //
-                        //     auto bitmap_data = stbtt_GetGlyphBitmap(&stbtt_info,
-                        //                                             scale,
-                        //                                             scale,
-                        //                                             glyph.index,
-                        //                                             &bitmap_width,
-                        //                                             &bitmap_height,
-                        //                                             &bitmap_xoffset,
-                        //                                             &bitmap_yoffset);
-                        //
-                        //     stbi_write_png(("glyph_bitmap_" + glyph.text + ".png").c_str(),
-                        //                    bitmap_width,
-                        //                    bitmap_height,
-                        //                    1,
-                        //                    bitmap_data,
-                        //                    bitmap_width);
-                        //
-                        //     int _ = 0;
-                        // }
-
-                        para_width += glyph.x_advance;
-
-                        font_to_use->populate_glyph_color_layers(glyph, scale);
-
-                        // Get glyph path.
-                        glyph.path = font_to_use->get_glyph_path(glyph.index, scale);
-
-                        // The glyph's layout box in the glyph's local coordinates.
-                        // The origin is the baseline. The Y axis is downward.
-                        glyph.box = RectF(0, (float)-ascent, glyph.x_advance, (float)-descent);
-
-                        // Get the glyph path's bounding box. The Y axis points down.
-                        RectI bounding_box = font_to_use->get_glyph_bounds(glyph.index, scale);
-
-                        // BBox in the glyph's local coordinates.
-                        glyph.bbox = bounding_box.to_f32();
-                    }
-
-                    glyphs.push_back(glyph);
-                }
-
-                hb_buffer_destroy(hb_buffer);
-            }
-
-            // Record glyph start and end in the new paragraph.
-            Line para{};
-            para.glyph_ranges = {para_glyph_start, glyphs.size()};
-            para.rtl = para_is_rtl;
-            para.width = para_width;
-            paragraphs.push_back(para);
-        }
-    } while (false);
-
-    ubidi_close(line_bidi);
-    ubidi_close(para_bidi);
-}
-
-#else
-
-    #define FRIBIDI_MAX_STR_LEN 65000
+#define FRIBIDI_MAX_STR_LEN 65000
 
 void Font::get_glyphs(TextServer *text_server,
                       const std::string &text,
@@ -1189,8 +889,6 @@ void Font::get_glyphs(TextServer *text_server,
     }
 }
 
-#endif
-
 void Font::get_glyphs(TextServer *text_server,
                       const std::vector<TextSpan> &spans,
                       uint32_t font_size,
@@ -1204,19 +902,7 @@ void Font::get_glyphs(TextServer *text_server,
     get_glyphs(text_server, full_text, font_size, glyphs, paragraphs);
 
     // Map glyphs back to spans.
-    // We need to know the character offset of each span.
-#ifndef VECGUI_USE_FRIBIDI
-    // ICU version uses UTF-16 offsets.
-    std::vector<size_t> span_offsets;
-    size_t current_offset = 0;
-    for (const auto &span : spans) {
-        span_offsets.push_back(current_offset);
-        std::u16string span_u16;
-        utf8_to_utf16(span.text, span_u16);
-        current_offset += span_u16.size();
-    }
-#else
-    // FriBidi version uses UTF-32 offsets.
+    // We need to know the UTF-32 character offset of each span.
     std::vector<size_t> span_offsets;
     size_t current_offset = 0;
     for (const auto &span : spans) {
@@ -1225,7 +911,6 @@ void Font::get_glyphs(TextServer *text_server,
         utf8_to_utf32(span.text, span_u32);
         current_offset += span_u32.size();
     }
-#endif
 
     for (auto &glyph : glyphs) {
         for (int i = spans.size() - 1; i >= 0; --i) {
