@@ -32,12 +32,18 @@ public:
 
     void set_stretch_mode(StretchMode new_mode);
 
+    void set_tint(ColorU new_tint);
+
+    ColorU get_tint() const;
+
     void draw() override;
 
 protected:
     void update(double dt) override;
 
     StretchMode stretch_mode = StretchMode::Scale;
+
+    ColorU tint_ = ColorU::white();
 
     std::shared_ptr<Image> texture;
 };

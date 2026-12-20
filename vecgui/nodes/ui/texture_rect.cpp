@@ -102,13 +102,13 @@ void TextureRect::draw() {
 
         if (texture->get_type() == ImageType::Raster) {
             auto raster_image = static_cast<RasterImage *>(texture.get());
-            vector_server->draw_raster_image(*raster_image, transform, global_opacity);
+            vector_server->draw_raster_image(*raster_image, transform, global_opacity, tint_);
         } else if (texture->get_type() == ImageType::Vector) {
             auto vector_image = static_cast<VectorImage *>(texture.get());
-            vector_server->draw_vector_image(*vector_image, transform, global_opacity);
+            vector_server->draw_vector_image(*vector_image, transform, global_opacity, tint_);
         } else if (texture->get_type() == ImageType::Render) {
             auto render_image = static_cast<RenderImage *>(texture.get());
-            vector_server->draw_render_image(*render_image, transform, global_opacity);
+            vector_server->draw_render_image(*render_image, transform, global_opacity, tint_);
         } else {
             Logger::error("Unsupported texture type!", "vecgui");
         }
@@ -130,6 +130,14 @@ void TextureRect::set_stretch_mode(StretchMode new_mode) {
     }
     stretch_mode = new_mode;
     queue_relayout();
+}
+
+void TextureRect::set_tint(ColorU new_tint) {
+    tint_ = new_tint;
+}
+
+ColorU TextureRect::get_tint() const {
+    return tint_;
 }
 
 } // namespace vecgui

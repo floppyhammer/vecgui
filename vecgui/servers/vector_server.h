@@ -50,13 +50,25 @@ public:
                      bool fill,
                      ColorU color);
 
-    void draw_path(VectorPath &vector_path, Transform2 transform, float opacity = 1.0f);
+    void draw_path(VectorPath &vector_path,
+                   Transform2 transform,
+                   float opacity = 1.0f,
+                   ColorU tint = ColorU::white());
 
-    void draw_raster_image(const RasterImage &image, const Transform2 &transform, float opacity = 1.0f);
+    void draw_raster_image(const RasterImage &image,
+                           const Transform2 &transform,
+                           float opacity = 1.0f,
+                           ColorU tint = ColorU::white());
 
-    void draw_vector_image(VectorImage &image, Transform2 transform, float opacity = 1.0f);
+    void draw_vector_image(VectorImage &image,
+                           Transform2 transform,
+                           float opacity = 1.0f,
+                           ColorU tint = ColorU::white());
 
-    void draw_render_image(RenderImage &image, Transform2 transform, float opacity = 1.0f);
+    void draw_render_image(RenderImage &image,
+                           Transform2 transform,
+                           float opacity = 1.0f,
+                           ColorU tint = ColorU::white());
 
     void draw_render_target(const Pathfinder::RenderTargetId &render_target_id,
                             const Transform2 &transform,

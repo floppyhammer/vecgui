@@ -24,6 +24,7 @@
 #include "vecgui/nodes/ui/slider.h"
 #include "vecgui/nodes/ui/tab_bar.h"
 #include "vecgui/nodes/ui/text_edit.h"
+#include "vecgui/nodes/ui/texture_rect.h"
 #include "vecgui/nodes/ui/tooltip.h"
 #include "vecgui/nodes/ui/tree.h"
 #include "vecgui/resources/default_resource.h"
@@ -1428,6 +1429,31 @@ void test_menu_bar_hover_switching_and_signals() {
     EXPECT_EQ(menu_bar->get_menu_count(), 0u);
 }
 
+void test_texture_rect_tint_and_scene_modulate() {
+    auto rect = std::make_shared<TextureRect>();
+    EXPECT_EQ(rect->get_tint(), ColorU::white());
+
+    const ColorU accent(64, 128, 255, 200);
+    rect->set_tint(accent);
+    EXPECT_EQ(rect->get_tint(), accent);
+
+    // ColorU::modulate behavior
+    EXPECT_EQ(ColorU::white().modulate(accent), accent);
+    EXPECT_EQ(accent.modulate(ColorU::white()), accent);
+    EXPECT_EQ(ColorU::red().modulate(ColorU::green()), ColorU::black());
+
+    // Pathfinder::Scene::append_scene modulates paints in the appended scene.
+    Pathfinder::Scene subscene(1, Pathfinder::RectF({0.0f, 0.0f}, {16.0f, 16.0f}));
+    const uint32_t sub_paint_id = subscene.push_paint(Pathfinder::Paint::from_color(ColorU::white()));
+    Pathfinder::DrawPath draw_path;
+    draw_path.paint = sub_paint_id;
+    subscene.push_draw_path(draw_path);
+
+    Pathfinder::Scene main_scene(2, Pathfinder::RectF({0.0f, 0.0f}, {32.0f, 32.0f}));
+    main_scene.append_scene(subscene, Transform2(), accent);
+    EXPECT_EQ(main_scene.get_paint(0).get_base_color(), accent);
+}
+
 } // namespace
 
 int main() {
@@ -1446,6 +1472,7 @@ int main() {
     test_tooltip_lifecycle_and_clamping();
     test_line_edit_features();
     test_menu_bar_hover_switching_and_signals();
+    test_texture_rect_tint_and_scene_modulate();
     std::cout << "All ownership and signal lifecycle tests passed!" << std::endl;
     return 0;
 }

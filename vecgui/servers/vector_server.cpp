@@ -169,9 +169,10 @@ void VectorServer::draw_circle(const Transform2 &transform,
     canvas->restore_state();
 }
 
-void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform, float opacity) {
+void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform, float opacity, ColorU tint) {
     opacity = std::clamp(opacity, 0.0f, 1.0f);
-    if (opacity <= 0.0f) {
+    const ColorU effective_tint = tint.apply_alpha(opacity);
+    if (!effective_tint.is_visible()) {
         return;
     }
 
@@ -179,13 +180,13 @@ void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform, floa
 
     canvas->set_transform(compute_canvas_transform(transform));
 
-    const ColorU fill_color = vector_path.fill_color.apply_alpha(opacity);
+    const ColorU fill_color = vector_path.fill_color.modulate(effective_tint);
     if (fill_color.is_visible()) {
         canvas->set_fill_paint(Pathfinder::Paint::from_color(fill_color));
         canvas->fill_path(vector_path.path2d, Pathfinder::FillRule::Winding);
     }
 
-    const ColorU stroke_color = vector_path.stroke_color.apply_alpha(opacity);
+    const ColorU stroke_color = vector_path.stroke_color.modulate(effective_tint);
     if (vector_path.stroke_width > 0 && stroke_color.is_visible()) {
         canvas->set_stroke_paint(Pathfinder::Paint::from_color(stroke_color));
         canvas->set_line_width(vector_path.stroke_width);
@@ -195,9 +196,13 @@ void VectorServer::draw_path(VectorPath &vector_path, Transform2 transform, floa
     canvas->restore_state();
 }
 
-void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 &transform, float opacity) {
+void VectorServer::draw_raster_image(const RasterImage &image,
+                                     const Transform2 &transform,
+                                     float opacity,
+                                     ColorU tint) {
     opacity = std::clamp(opacity, 0.0f, 1.0f);
-    if (opacity <= 0.0f) {
+    const ColorU effective_tint = tint.apply_alpha(opacity);
+    if (!effective_tint.is_visible()) {
         return;
     }
 
@@ -208,13 +213,13 @@ void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 
     auto image_data = image.image_data;
     const RectF dst_rect({}, Vec2F() + image_data->size.to_f32());
 
-    if (opacity >= 1.0f) {
+    if (effective_tint == ColorU::white()) {
         canvas->draw_image(image_data, dst_rect);
     } else {
         auto pattern = Pathfinder::Pattern::from_image(image_data);
         pattern.apply_transform(canvas->get_transform());
         auto paint = Pathfinder::Paint::from_pattern(pattern);
-        paint.set_base_color(ColorU::white().apply_alpha(opacity));
+        paint.set_base_color(effective_tint);
         canvas->set_fill_paint(paint);
         canvas->fill_rect(dst_rect);
     }
@@ -222,25 +227,26 @@ void VectorServer::draw_raster_image(const RasterImage &image, const Transform2 
     canvas->restore_state();
 }
 
-void VectorServer::draw_vector_image(VectorImage &image, Transform2 transform, float opacity) {
+void VectorServer::draw_vector_image(VectorImage &image, Transform2 transform, float opacity, ColorU tint) {
     opacity = std::clamp(opacity, 0.0f, 1.0f);
-    if (opacity <= 0.0f) {
+    const ColorU effective_tint = tint.apply_alpha(opacity);
+    if (!effective_tint.is_visible()) {
         return;
     }
 
     for (auto &path : image.get_paths()) {
-        draw_path(path, transform, opacity);
+        draw_path(path, transform, opacity, tint);
     }
 
     if (const auto svg_scene = image.get_svg_scene()) {
-        // TODO: Apply opacity once Pathfinder::Scene::append_scene supports an opacity parameter.
-        canvas->get_scene()->append_scene(*svg_scene->get_scene(), compute_canvas_transform(transform));
+        canvas->get_scene()->append_scene(*svg_scene->get_scene(), compute_canvas_transform(transform), effective_tint);
     }
 }
 
-void VectorServer::draw_render_image(RenderImage &render_image, Transform2 transform, float opacity) {
+void VectorServer::draw_render_image(RenderImage &render_image, Transform2 transform, float opacity, ColorU tint) {
     opacity = std::clamp(opacity, 0.0f, 1.0f);
-    if (opacity <= 0.0f) {
+    const ColorU effective_tint = tint.apply_alpha(opacity);
+    if (!effective_tint.is_visible()) {
         return;
     }
 
@@ -249,13 +255,13 @@ void VectorServer::draw_render_image(RenderImage &render_image, Transform2 trans
     canvas->set_transform(compute_canvas_transform(transform));
 
     const RectF dst_rect({}, render_image.get_size().to_f32());
-    if (opacity >= 1.0f) {
+    if (effective_tint == ColorU::white()) {
         canvas->draw_raw_texture(render_image.get_texture(), dst_rect);
     } else {
         auto pattern = Pathfinder::Pattern::from_raw_texture(render_image.get_texture());
         pattern.apply_transform(canvas->get_transform());
         auto paint = Pathfinder::Paint::from_pattern(pattern);
-        paint.set_base_color(ColorU::white().apply_alpha(opacity));
+        paint.set_base_color(effective_tint);
         canvas->set_fill_paint(paint);
         canvas->fill_rect(dst_rect);
     }

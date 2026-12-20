@@ -2,10 +2,13 @@
 
 #include <array>
 #include <utility>
+#include <vector>
 
 using namespace vecgui;
 
 class MyNode : public Node {
+    std::vector<std::shared_ptr<TextureRect>> texture_rects_;
+
     void on_ready() override {
         auto context = get_context();
         auto raster_image = std::make_shared<RasterImage>(get_asset_dir("duck.png"));
@@ -16,11 +19,44 @@ class MyNode : public Node {
         constexpr float vector_col_x = 200.0f;
         constexpr float raster_col_x = 440.0f;
         constexpr float col_width = 200.0f;
-        constexpr float header_y = 20.0f;
+        constexpr float tint_bar_y = 16.0f;
+        constexpr float header_y = 60.0f;
         constexpr float header_height = 36.0f;
-        constexpr float start_y = 64.0f;
+        constexpr float start_y = 104.0f;
         constexpr float row_height = 96.0f;
         constexpr float row_stride = 104.0f;
+
+        auto tint_bar = std::make_shared<HBoxContainer>();
+        tint_bar->set_position({label_x, tint_bar_y});
+        tint_bar->set_separation(8);
+        add_child(tint_bar);
+
+        auto tint_label = std::make_shared<Label>();
+        tint_label->set_text("Tint:");
+        tint_label->set_font_size(14);
+        tint_label->set_vertical_alignment(Alignment::Center);
+        tint_bar->add_child(tint_label);
+
+        const std::array<std::pair<const char *, ColorU>, 6> tint_presets = {{
+            {"White", ColorU::white()},
+            {"Red", ColorU(255, 100, 100, 255)},
+            {"Green", ColorU(100, 230, 130, 255)},
+            {"Blue", ColorU(100, 160, 255, 255)},
+            {"Amber", ColorU(255, 195, 70, 255)},
+            {"50% Alpha", ColorU(255, 255, 255, 128)},
+        }};
+
+        for (const auto &[preset_name, preset_color] : tint_presets) {
+            auto btn = std::make_shared<Button>();
+            btn->set_text(preset_name);
+            btn->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
+            btn->on_triggered.connect([this, color = preset_color]() {
+                for (const auto &rect : texture_rects_) {
+                    rect->set_tint(color);
+                }
+            });
+            tint_bar->add_child(btn);
+        }
 
         auto make_title = [&](const std::string &title, float x) {
             auto label = std::make_shared<Label>();
@@ -66,6 +102,7 @@ class MyNode : public Node {
                 rect->set_size({col_width, row_height});
                 rect->debug_box = StyleBox::simple_outline();
                 add_child(rect);
+                texture_rects_.push_back(rect);
             };
 
             make_rect(vector_image, vector_col_x);
@@ -75,7 +112,7 @@ class MyNode : public Node {
 };
 
 int main() {
-    App app({720, 720});
+    App app({720, 760});
 
     app.get_tree_root()->add_child(std::make_shared<MyNode>());
 
