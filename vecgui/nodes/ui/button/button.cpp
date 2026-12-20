@@ -219,6 +219,25 @@ void Button::draw() {
 
     const ColorU target_text_color =
         effectively_disabled ? default_theme->button.text_disabled : default_theme->button.text;
+
+    ColorU target_icon_tint = ColorU::white();
+    switch (icon_tint_mode_) {
+        case IconTintMode::FollowText:
+            target_icon_tint = target_text_color;
+            break;
+        case IconTintMode::FollowAccent:
+            target_icon_tint =
+                effectively_disabled ? default_theme->button.text_disabled : default_theme->accent_color;
+            break;
+        case IconTintMode::Custom:
+            target_icon_tint = icon_tint_.value_or(ColorU::white());
+            break;
+        case IconTintMode::None:
+        default:
+            target_icon_tint = ColorU::white();
+            break;
+    }
+    icon_rect->set_tint(target_icon_tint);
     auto text_style = label->get_text_style();
     if (!std::holds_alternative<ColorU>(text_style.fill) || std::get<ColorU>(text_style.fill) != target_text_color) {
         text_style.set_fill_color(target_text_color);

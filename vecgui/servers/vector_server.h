@@ -103,10 +103,7 @@ public:
                      float opacity = 1.0f,
                      const std::vector<Line> &lines = {});
 
-    std::shared_ptr<Pathfinder::SvgScene> load_svg(const GuiContext *context,
-                                                   const std::string &path,
-                                                   std::optional<ColorU> target_color = std::nullopt,
-                                                   std::optional<ColorU> override_color = std::nullopt);
+    std::shared_ptr<Pathfinder::SvgScene> load_svg(const GuiContext *context, const std::string &path);
 
     std::shared_ptr<Pathfinder::Canvas> get_canvas() const;
 

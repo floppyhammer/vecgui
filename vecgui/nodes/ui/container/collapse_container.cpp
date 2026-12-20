@@ -37,9 +37,9 @@ void CollapseContainer::on_ready() {
         case CollapseButtonType::Check: {
             collapse_button_ = std::make_shared<CheckButton>();
             collapse_button_->set_icon_normal(
-                std::make_shared<VectorImage>(context, get_asset_dir("icons/toggle_off.svg"), true));
+                std::make_shared<VectorImage>(context, get_asset_dir("icons/ToggleButton_Off.svg")));
             collapse_button_->set_icon_pressed(
-                std::make_shared<VectorImage>(context, get_asset_dir("icons/toggle_on.svg"), true));
+                std::make_shared<VectorImage>(context, get_asset_dir("icons/ToggleButton_On.svg")));
         } break;
         default: {
             collapse_button_ = std::make_shared<Button>();

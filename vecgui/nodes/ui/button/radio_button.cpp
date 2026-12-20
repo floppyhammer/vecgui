@@ -9,6 +9,7 @@ RadioButton::RadioButton() {
     type = NodeType::RadioButton;
 
     toggle_mode = true;
+    icon_tint_mode_ = IconTintMode::FollowAccent;
 
     label->set_text("Radio Button");
 }
@@ -22,10 +23,10 @@ void RadioButton::on_ready() {
     }
 
     if (!icon_normal_) {
-        icon_normal_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/GuiRadioUnchecked.svg"), true);
+        icon_normal_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/RadioButton_Unchecked.svg"));
     }
     if (!icon_pressed_) {
-        icon_pressed_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/GuiRadioChecked.svg"), true);
+        icon_pressed_ = std::make_shared<VectorImage>(context, get_asset_dir("icons/RadioButton_Checked.svg"));
     }
 }
 

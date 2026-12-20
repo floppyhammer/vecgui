@@ -35,6 +35,8 @@ public:
 
     void cancel_input_state() override;
 
+    void draw() override;
+
     /// Signals.
     Signal<uint32_t> on_item_selected;
 

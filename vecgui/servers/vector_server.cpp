@@ -1039,19 +1039,7 @@ void VectorServer::draw_glyphs(std::vector<Glyph> &glyphs,
     canvas->restore_state();
 }
 
-std::string replace_all(std::string str, const std::string &from, const std::string &to) {
-    size_t pos = 0;
-    while ((pos = str.find(from, pos)) != std::string::npos) {
-        str.replace(pos, from.length(), to);
-        pos += to.length(); // Advance position to avoid re-finding the newly inserted 'to' string
-    }
-    return str;
-}
-
-std::shared_ptr<Pathfinder::SvgScene> VectorServer::load_svg(const GuiContext *context,
-                                                             const std::string &path,
-                                                             std::optional<ColorU> target_color,
-                                                             std::optional<ColorU> override_color) {
+std::shared_ptr<Pathfinder::SvgScene> VectorServer::load_svg(const GuiContext *context, const std::string &path) {
     if (!context || !context->engine) {
         return nullptr;
     }
@@ -1064,29 +1052,7 @@ std::shared_ptr<Pathfinder::SvgScene> VectorServer::load_svg(const GuiContext *c
 
     auto str = std::string(bytes.begin(), bytes.end());
 
-    const Pathfinder::ColorU *target_ptr = nullptr;
-    const Pathfinder::ColorU *repl_ptr = nullptr;
-
-    Pathfinder::ColorU t_col;
-    Pathfinder::ColorU r_col;
-
-    if (target_color.has_value()) {
-        t_col = target_color.value();
-        target_ptr = &t_col;
-
-        if (override_color.has_value()) {
-            r_col = override_color.value();
-        } else if (context->default_resource) {
-            r_col = context->default_resource->get_default_theme()->accent_color;
-        } else {
-            r_col = t_col;
-        }
-        repl_ptr = &r_col;
-    }
-
-    auto svg_scene = std::make_shared<Pathfinder::SvgScene>(str, *canvas, target_ptr, repl_ptr);
-
-    return svg_scene;
+    return std::make_shared<Pathfinder::SvgScene>(str, *canvas);
 }
 
 } // namespace vecgui

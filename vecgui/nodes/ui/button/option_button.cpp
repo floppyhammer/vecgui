@@ -1,5 +1,6 @@
 #include "option_button.h"
 
+#include "../../../resources/default_resource.h"
 #include "../../../resources/resource.h"
 #include "../../../resources/vector_image.h"
 #include "../popup_menu.h"
@@ -55,8 +56,20 @@ void OptionButton::on_ready() {
     }
 
     if (arrow_icon_ && !arrow_icon_->get_texture()) {
-        arrow_icon_->set_texture(std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowDown.svg"), true));
+        arrow_icon_->set_texture(std::make_shared<VectorImage>(context, get_asset_dir("icons/ArrowDown.svg")));
     }
+}
+
+void OptionButton::draw() {
+    if (arrow_icon_) {
+        if (auto context = get_context()) {
+            const auto default_theme = context->default_resource->get_default_theme();
+            const bool effectively_disabled = disabled_ || !is_globally_input_enabled();
+            arrow_icon_->set_tint(effectively_disabled ? default_theme->button.text_disabled
+                                                       : default_theme->accent_color);
+        }
+    }
+    Button::draw();
 }
 
 std::weak_ptr<PopupMenu> OptionButton::get_popup_menu() const {

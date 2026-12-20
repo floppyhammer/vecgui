@@ -76,6 +76,26 @@ public:
         use_pressed_style_box_for_toggled = value;
     }
 
+    enum class IconTintMode {
+        None,
+        FollowText,
+        FollowAccent,
+        Custom,
+    };
+
+    void set_icon_tint_mode(IconTintMode mode) {
+        icon_tint_mode_ = mode;
+    }
+
+    IconTintMode get_icon_tint_mode() const {
+        return icon_tint_mode_;
+    }
+
+    void set_icon_tint(std::optional<ColorU> tint) {
+        icon_tint_ = tint;
+        icon_tint_mode_ = tint.has_value() ? IconTintMode::Custom : IconTintMode::None;
+    }
+
     ToggleButtonGroup *group = nullptr;
 
     /// Signals.
@@ -123,6 +143,8 @@ protected:
 
     std::shared_ptr<Image> icon_normal_;
     std::shared_ptr<Image> icon_pressed_;
+    std::optional<ColorU> icon_tint_;
+    IconTintMode icon_tint_mode_ = IconTintMode::None;
 
     void notify_pressed();
 

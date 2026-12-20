@@ -50,7 +50,8 @@ class MyNode : public Node {
             auto button = std::make_shared<Button>();
             button->set_text("Icon Button");
             button->set_icon_normal(
-                std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Node_Button.svg"), true));
+                std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Button.svg")));
+            button->set_icon_tint_mode(Button::IconTintMode::FollowAccent);
             button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
             button->on_triggered.connect([set_status] { set_status("Icon Button triggered"); });
