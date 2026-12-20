@@ -2,9 +2,10 @@
 <svg
    width="32"
    height="16"
+   viewBox="0 0 32 16"
    version="1.1"
    id="svg1"
-   sodipodi:docname="toggle_off.svg"
+   sodipodi:docname="ToggleButton_Off.svg"
    inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -41,7 +42,7 @@
        fill="#595959"
        rx="7"
        id="rect1"
-       style="fill:none;fill-opacity:0.5;stroke:#ffffff;stroke-opacity:0.5" />
+       style="fill:none;fill-opacity:0.5;stroke:#ffffff;stroke-opacity:0.5;stroke-width:1.5;stroke-dasharray:none" />
     <circle
        cx="8"
        cy="8"

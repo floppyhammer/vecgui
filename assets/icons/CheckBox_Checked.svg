@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+
 <svg
    width="16"
    height="16"
+   viewBox="0 0 24 24"
+   fill="none"
    version="1.1"
    id="svg1"
    sodipodi:docname="CheckBox_Checked.svg"
-   inkscape:version="1.4.2 (ebf0e94, 2025-05-08)"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns="http://www.w3.org/2000/svg"
@@ -21,27 +25,20 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="12.546875"
-     inkscape:cx="1.0759651"
-     inkscape:cy="15.980075"
-     inkscape:window-width="1033"
-     inkscape:window-height="1011"
-     inkscape:window-x="91"
-     inkscape:window-y="32"
+     inkscape:zoom="1.09125"
+     inkscape:cx="400"
+     inkscape:cy="400"
+     inkscape:window-width="1024"
+     inkscape:window-height="1022"
+     inkscape:window-x="72"
+     inkscape:window-y="30"
      inkscape:window-maximized="0"
      inkscape:current-layer="svg1" />
-  <rect
-     width="14"
-     height="14"
-     x="1"
-     y="1"
-     fill="#699ce8"
-     rx="2.33"
-     id="rect1"
-     style="stroke:#ffffff;stroke-opacity:1;fill:none;stroke-width:2;stroke-dasharray:none" />
   <path
-     fill="#fff"
-     d="M11.5 3.734 5.89 9.346 4.185 7.665l-1.5 1.499 3.204 3.18L13 5.235z"
+     fill-rule="evenodd"
+     clip-rule="evenodd"
+     d="M6 3C4.34315 3 3 4.34315 3 6V18C3 19.6569 4.34315 21 6 21H18C19.6569 21 21 19.6569 21 18V6C21 4.34315 19.6569 3 18 3H6ZM17.8 8.6C18.1314 8.15817 18.0418 7.53137 17.6 7.2C17.1582 6.86863 16.5314 6.95817 16.2 7.4L10.8918 14.4776L8.70711 12.2929C8.31658 11.9024 7.68342 11.9024 7.29289 12.2929C6.90237 12.6834 6.90237 13.3166 7.29289 13.7071L10.2929 16.7071C10.4979 16.9121 10.7817 17.018 11.0709 16.9975C11.3601 16.9769 11.6261 16.8319 11.8 16.6L17.8 8.6Z"
+     fill="#000000"
      id="path1"
-     style="stroke:none;stroke-opacity:1;fill:#ffffff;fill-opacity:1" />
+     style="fill:#ffffff;fill-opacity:1" />
 </svg>

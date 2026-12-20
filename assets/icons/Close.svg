@@ -1,1 +1,42 @@
-<svg height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="m3.7578 2.3438-1.4141 1.4141 4.2422 4.2422-4.2422 4.2422 1.4141 1.4141 4.2422-4.2422 4.2422 4.2422 1.4141-1.4141-4.2422-4.2422 4.2422-4.2422-1.4141-1.4141-4.2422 4.2422z" fill="#ffffff"/></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+
+<svg
+   width="16"
+   height="16"
+   class="icon"
+   style="vertical-align: middle;fill: #000000;overflow: hidden;"
+   version="1.1"
+   viewBox="0 0 1024 1024"
+   id="svg1"
+   sodipodi:docname="Close.svg"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="0.85253906"
+     inkscape:cx="512"
+     inkscape:cy="512"
+     inkscape:window-width="1024"
+     inkscape:window-height="1022"
+     inkscape:window-x="72"
+     inkscape:window-y="30"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg1" />
+  <path
+     d="M649.5232 273.1008a71.68 71.68 0 0 1 101.376 101.376l-54.9888 54.9888c-36.7616 36.7616-55.0912 55.0912-56.9344 77.7216a61.44 61.44 0 0 0 0 9.6256c1.8432 22.528 20.1728 40.96 56.9344 77.824l55.0912 54.9888a71.7824 71.7824 0 0 1-101.376 101.2736l-55.0912-55.0912c-36.864-36.7616-55.1936-55.0912-77.824-56.832a61.44 61.44 0 0 0-9.5232 0c-22.6304 1.7408-40.96 20.0704-77.824 56.832l-54.9888 55.0912a71.68 71.68 0 0 1-101.376-101.376l55.0912-54.9888c36.864-36.7616 55.1936-55.0912 56.9344-77.7216a61.44 61.44 0 0 0 0-9.6256c-1.7408-22.528-20.1728-40.96-56.9344-77.824l-54.9888-54.9888a71.68 71.68 0 1 1 101.2736-101.2736l55.0912 55.0912c36.7616 36.7616 55.0912 55.0912 77.7216 56.832a61.44 61.44 0 0 0 9.6256 0c22.528-1.7408 40.96-20.0704 77.7216-56.832l54.9888-55.0912z"
+     id="path1"
+     style="fill:#ffffff;fill-opacity:1" />
+</svg>

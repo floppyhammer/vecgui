@@ -2,9 +2,10 @@
 <svg
    width="16"
    height="16"
+   viewBox="0 0 16 16"
    version="1.1"
    id="svg1"
-   sodipodi:docname="GuiRadioUnchecked.svg"
+   sodipodi:docname="RadioButton_Unchecked.svg"
    inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -21,12 +22,12 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="54.5625"
-     inkscape:cx="8"
-     inkscape:cy="10.932417"
+     inkscape:zoom="27.28125"
+     inkscape:cx="7.8258877"
+     inkscape:cy="-2.510882"
      inkscape:window-width="1024"
      inkscape:window-height="1022"
-     inkscape:window-x="64"
+     inkscape:window-x="72"
      inkscape:window-y="30"
      inkscape:window-maximized="0"
      inkscape:current-layer="svg1" />
@@ -37,5 +38,5 @@
      fill="#e0e0e0"
      fill-opacity=".2"
      id="circle1"
-     style="fill:#ffffff;fill-opacity:0.30057803" />
+     style="fill:none;fill-opacity:0.30057803;stroke:#ffffff;stroke-opacity:0.30057803;stroke-width:1.5;stroke-dasharray:none" />
 </svg>
