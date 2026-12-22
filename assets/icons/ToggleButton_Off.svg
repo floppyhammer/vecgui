@@ -15,16 +15,16 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#000000"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="27.5"
-     inkscape:cx="10.090909"
-     inkscape:cy="7.9454545"
+     inkscape:zoom="9.7227182"
+     inkscape:cx="5.913984"
+     inkscape:cy="0.87424111"
      inkscape:window-width="1024"
      inkscape:window-height="1022"
      inkscape:window-x="467"
@@ -42,13 +42,13 @@
        fill="#595959"
        rx="7"
        id="rect1"
-       style="fill:none;fill-opacity:0.5;stroke:#ffffff;stroke-opacity:0.5;stroke-width:1.5;stroke-dasharray:none" />
+       style="fill:none;fill-opacity:0.5;stroke:#ffffff;stroke-opacity:1;stroke-width:1.5;stroke-dasharray:none" />
     <circle
        cx="8"
        cy="8"
        r="5"
        fill="#d2d2d2"
        id="circle1"
-       style="fill:#ffffff;fill-opacity:0.49710983" />
+       style="fill:none;fill-opacity:1;stroke:#ffffff;stroke-opacity:1" />
   </g>
 </svg>
