@@ -31,8 +31,6 @@ public:
 
     std::string get_selected_item_meta() const;
 
-    void calc_minimum_size() override;
-
     void cancel_input_state() override;
 
     void draw() override;

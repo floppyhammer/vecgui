@@ -102,6 +102,12 @@ public:
     bool get_word_wrap() const;
     void set_word_wrap(bool word_wrap);
 
+    bool get_clip() const;
+    void set_clip(bool new_clip);
+
+    Vec2F get_text_offset() const;
+    void set_text_offset(Vec2F offset);
+
     std::optional<StyleBox> theme_override_bg;
 
 protected:
@@ -163,6 +169,7 @@ private:
     Alignment horizontal_alignment = Alignment::Center;
     Alignment vertical_alignment = Alignment::Center;
     Vec2F alignment_shift{0};
+    Vec2F text_offset_{0};
 
     float line_spacing_ = 0.0f;
     float letter_spacing_ = 0.0f;

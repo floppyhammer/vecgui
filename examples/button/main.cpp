@@ -41,7 +41,6 @@ class MyNode : public Node {
         {
             auto button = std::make_shared<Button>();
             button->set_text("Normal Button");
-            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
             button->on_triggered.connect([set_status] { set_status("Normal Button triggered"); });
         }
@@ -52,7 +51,6 @@ class MyNode : public Node {
             button->set_icon_normal(
                 std::make_shared<VectorImage>(get_context(), get_asset_dir("icons/Button.svg")));
             button->set_icon_tint_mode(Button::IconTintMode::FollowAccent);
-            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
             button->on_triggered.connect([set_status] { set_status("Icon Button triggered"); });
         }
@@ -61,7 +59,6 @@ class MyNode : public Node {
             auto button = std::make_shared<Button>();
             button->set_text("Toggle Button");
             button->set_toggle_mode(true);
-            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
             button->on_toggled.connect([set_status](bool toggled) {
                 set_status(std::string("Toggle Button -> ") + (toggled ? "ON" : "OFF"));
@@ -72,7 +69,6 @@ class MyNode : public Node {
             auto button = std::make_shared<Button>();
             button->set_text("Flat Button");
             button->set_flat(true);
-            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
             button->on_triggered.connect([set_status] { set_status("Flat Button triggered"); });
         }
@@ -81,14 +77,12 @@ class MyNode : public Node {
             auto button = std::make_shared<Button>();
             button->set_text("Disabled Button");
             button->set_disabled(true);
-            button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(button);
         }
 
         {
             auto check_button = std::make_shared<CheckButton>();
             check_button->set_text("Check Button");
-            check_button->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             left_col->add_child(check_button);
             check_button->on_toggled.connect([set_status](bool toggled) {
                 set_status(std::string("CheckButton -> ") + (toggled ? "checked" : "unchecked"));
@@ -111,7 +105,6 @@ class MyNode : public Node {
             for (int i = 0; i < 3; ++i) {
                 auto radio = std::make_shared<RadioButton>();
                 radio->set_text(radio_names[i]);
-                radio->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
                 right_col->add_child(radio);
                 button_group->add_button(radio);
 
@@ -134,7 +127,6 @@ class MyNode : public Node {
 
             auto menu_btn = std::make_shared<MenuButton>();
             menu_btn->set_text("File Actions");
-            menu_btn->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
             right_col->add_child(menu_btn);
 
             if (auto menu = menu_btn->get_popup_menu().lock()) {
@@ -152,8 +144,7 @@ class MyNode : public Node {
             auto option_btn = std::make_shared<OptionButton>();
             option_btn->add_item("Low Quality", "low");
             option_btn->add_item("Medium Quality", "medium");
-            option_btn->add_item("High Quality", "high");
-            option_btn->set_container_sizing_h(ContainerSizingFlag::ShrinkStart);
+            option_btn->add_item("High Quality (testing super long option)", "high");
             right_col->add_child(option_btn);
 
             std::weak_ptr<OptionButton> weak_option = option_btn;

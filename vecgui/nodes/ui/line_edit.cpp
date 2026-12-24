@@ -45,6 +45,7 @@ LineEdit::LineEdit() {
     label_->set_vertical_alignment(Alignment::Center);
     label_->set_mouse_filter(MouseFilter::Ignore);
     label_->set_word_wrap(false);
+    label_->set_clip(true);
 
     add_embedded_child(label_);
 
@@ -316,7 +317,8 @@ void LineEdit::ensure_caret_visible() {
         if (text_width + caret_margin <= content_width) {
             scroll_offset_x_ = 0.0f;
         } else {
-            const float caret_x = caret_x_for_index(current_caret_index_) + label_->get_alignment_shift().x;
+            const float base_shift_x = label_->get_alignment_shift().x - label_->get_text_offset().x;
+            const float caret_x = caret_x_for_index(current_caret_index_) + base_shift_x;
             const float max_scroll = std::max(0.0f, text_width + caret_margin - content_width);
             scroll_offset_x_ = std::clamp(scroll_offset_x_, 0.0f, max_scroll);
             if (caret_x - scroll_offset_x_ > content_width - caret_margin) {
@@ -328,7 +330,8 @@ void LineEdit::ensure_caret_visible() {
         }
     }
 
-    label_->set_position({padding_ - scroll_offset_x_, padding_});
+    label_->set_position({padding_, padding_});
+    label_->set_text_offset({-scroll_offset_x_, 0.0f});
     label_->calc_global_transform(get_global_transform());
 }
 
@@ -671,7 +674,6 @@ void LineEdit::draw() {
 
 void LineEdit::pre_draw_children() {
     NodeUi::pre_draw_children();
-    clip_pushed_ = false;
 
     if (!visible_) {
         return;
@@ -683,37 +685,24 @@ void LineEdit::pre_draw_children() {
     }
 
     auto vector_server = context->vector_server;
-    auto canvas = vector_server->get_canvas();
-    if (!canvas) {
-        return;
-    }
 
-    const RectF content_rect(padding_,
-                             padding_,
-                             std::max(padding_, size.x - padding_),
-                             std::max(padding_, size.y - padding_));
-
-    canvas->save_state();
-    clip_pushed_ = true;
-
-    Pathfinder::Path2d clip_path;
-    clip_path.add_rect(content_rect, 0);
-    canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));
-    canvas->clip_path(clip_path, Pathfinder::FillRule::Winding);
-
-    // Draw selection box behind the text label.
+    // Draw selection box behind the text label, clamped mathematically to the content rect
+    // so we never introduce a nested clip_path around the clipped Label.
     if (has_focus() && selection_start_index_ != current_caret_index_ && !text_u32_.empty()) {
         auto default_theme = context->default_resource->get_default_theme();
         const StyleBox theme_selection = theme_override_selection.value_or(default_theme->text_edit.selection);
 
         const uint32_t sel_min = std::min(current_caret_index_, selection_start_index_);
         const uint32_t sel_max = std::max(current_caret_index_, selection_start_index_);
-        const float x0 = caret_x_for_index(sel_min);
-        const float x1 = caret_x_for_index(sel_max);
+        const float content_width = std::max(0.0f, size.x - padding_ * 2.0f);
+        const float raw_x0 = label_->get_alignment_shift().x + caret_x_for_index(sel_min);
+        const float raw_x1 = label_->get_alignment_shift().x + caret_x_for_index(sel_max);
+        const float x0 = std::clamp(raw_x0, 0.0f, content_width);
+        const float x1 = std::clamp(raw_x1, 0.0f, content_width);
 
         if (x1 > x0) {
             const float font_size = static_cast<float>(label_->get_font_size());
-            const Vec2F box_pos(label_->get_alignment_shift().x + x0, caret_top_in_label());
+            const Vec2F box_pos(x0, caret_top_in_label());
             const auto box_xform = label_->get_global_transform() * Transform2::from_translation(box_pos);
             vector_server->draw_style_box(theme_selection, box_xform, Vec2F(x1 - x0, font_size), get_global_opacity());
         }
@@ -721,53 +710,30 @@ void LineEdit::pre_draw_children() {
 }
 
 void LineEdit::post_draw_children() {
-    if (clip_pushed_) {
+    if (visible_ && has_focus() && editable_) {
         auto context = get_context();
         if (context) {
             auto vector_server = context->vector_server;
-            auto canvas = vector_server->get_canvas();
+            auto default_theme = context->default_resource->get_default_theme();
+            StyleLine theme_caret = theme_override_caret.value_or(default_theme->text_edit.caret);
+            const float caret_alpha = 0.15f + 0.85f * (0.5f + 0.5f * std::cos(caret_blink_timer_ * 5.0f));
+            theme_caret.color.a_ =
+                static_cast<uint8_t>(static_cast<float>(theme_caret.color.a_) * caret_alpha);
 
-            // Restore the tight text/selection clip first so scrolled-out text stays inside padding,
-            // then draw the caret within a slightly wider rect so its stroke isn't halved at x = padding_.
-            if (canvas) {
-                canvas->restore_state();
-            }
+            const float content_width = std::max(0.0f, size.x - padding_ * 2.0f);
+            const float half_w = std::max(1.0f, theme_caret.width * 0.5f);
+            const float caret_x =
+                text_u32_.empty() ? 0.0f : (label_->get_alignment_shift().x + caret_x_for_index(current_caret_index_));
 
-            if (has_focus() && editable_) {
-                auto default_theme = context->default_resource->get_default_theme();
-                StyleLine theme_caret = theme_override_caret.value_or(default_theme->text_edit.caret);
-                const float caret_alpha = 0.15f + 0.85f * (0.5f + 0.5f * std::cos(caret_blink_timer_ * 5.0f));
-                theme_caret.color.a_ =
-                    static_cast<uint8_t>(static_cast<float>(theme_caret.color.a_) * caret_alpha);
-
-                const float half_w = std::max(1.0f, theme_caret.width * 0.5f);
-                const RectF caret_clip(std::max(0.0f, padding_ - half_w),
-                                       padding_,
-                                       std::min(size.x, std::max(padding_, size.x - padding_ + half_w)),
-                                       std::max(padding_, size.y - padding_));
-                if (canvas) {
-                    canvas->save_state();
-                    Pathfinder::Path2d clip_path;
-                    clip_path.add_rect(caret_clip, 0);
-                    canvas->set_transform(vector_server->compute_canvas_transform(get_global_transform()));
-                    canvas->clip_path(clip_path, Pathfinder::FillRule::Winding);
-                }
-
+            if (caret_x >= -half_w && caret_x <= content_width + half_w) {
                 const float font_size = static_cast<float>(label_->get_font_size());
-                const float caret_x =
-                    text_u32_.empty() ? 0.0f : (label_->get_alignment_shift().x + caret_x_for_index(current_caret_index_));
                 const Vec2F caret_pos(caret_x, caret_top_in_label());
                 const Vec2F start = caret_pos + Vec2F(0.0f, 2.0f);
                 const Vec2F end = start + Vec2F(0.0f, std::max(4.0f, font_size - 4.0f));
                 vector_server->draw_style_line(
                     theme_caret, label_->get_global_transform(), start, end, get_global_opacity());
-
-                if (canvas) {
-                    canvas->restore_state();
-                }
             }
         }
-        clip_pushed_ = false;
     }
 
     NodeUi::post_draw_children();
@@ -781,8 +747,7 @@ void LineEdit::calc_minimum_size() {
 void LineEdit::adjust_layout() {
     const float content_width = std::max(0.0f, size.x - padding_ * 2.0f);
     const float content_height = std::max(0.0f, size.y - padding_ * 2.0f);
-    const float text_width = label_->get_effective_minimum_size().x;
-    label_->set_size({std::max(content_width, text_width), content_height});
+    label_->set_size({content_width, content_height});
     scroll_update_pending_ = true;
 }
 

@@ -12,6 +12,7 @@ OptionButton::OptionButton() {
 
     label->set_text("Option Button");
     label->set_horizontal_alignment(Alignment::Begin);
+    label->set_clip(true);
 
     arrow_icon_ = std::make_shared<TextureRect>();
     arrow_icon_->set_stretch_mode(TextureRect::StretchMode::KeepCentered);
@@ -118,12 +119,6 @@ std::string OptionButton::get_selected_item_meta() const {
         return menu->get_item_mata(selected_item_index.value());
     }
     return "";
-}
-
-void OptionButton::calc_minimum_size() {
-    Button::calc_minimum_size();
-
-    calculated_minimum_size.x = std::max(menu->get_effective_minimum_size().x, calculated_minimum_size.x);
 }
 
 void OptionButton::cancel_input_state() {

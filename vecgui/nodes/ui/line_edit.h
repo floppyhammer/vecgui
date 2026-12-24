@@ -126,7 +126,6 @@ private:
     float caret_blink_timer_ = 0.0f;
     bool caret_moved_pending_ = false;
     bool scroll_update_pending_ = false;
-    bool clip_pushed_ = false;
 
     std::shared_ptr<Label> label_;
 

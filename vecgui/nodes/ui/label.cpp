@@ -611,6 +611,31 @@ void Label::set_word_wrap(bool word_wrap) {
     queue_relayout();
 }
 
+bool Label::get_clip() const {
+    return clip;
+}
+
+void Label::set_clip(bool new_clip) {
+    if (clip == new_clip) {
+        return;
+    }
+    clip = new_clip;
+    queue_relayout();
+}
+
+Vec2F Label::get_text_offset() const {
+    return text_offset_;
+}
+
+void Label::set_text_offset(Vec2F offset) {
+    if (text_offset_ == offset) {
+        return;
+    }
+    const Vec2F delta = offset - text_offset_;
+    text_offset_ = offset;
+    alignment_shift += delta;
+}
+
 void Label::consider_alignment() {
     alignment_shift = Vec2F(0);
 
@@ -637,6 +662,8 @@ void Label::consider_alignment() {
             alignment_shift.y = size.y - layout_box.max_y();
         } break;
     }
+
+    alignment_shift += text_offset_;
 }
 
 void Label::update(double dt) {
@@ -698,11 +725,9 @@ void Label::draw() {
     auto translation = global_transform * Transform2::from_translation(alignment_shift);
 
     RectF clip_box;
-    //    if (clip) {
-    //        clip_box = {{}, size};
-    //    } else {
-    //        clip_box = {{}, calc_minimum_size()};
-    //    }
+    if (clip) {
+        clip_box = RectF(-alignment_shift, size - alignment_shift);
+    }
 
     vector_server->draw_glyphs(
         glyphs_, glyph_positions, translation, clip_box, global_opacity, word_wrap_ ? lines_ : paragraphs_);
@@ -779,12 +804,16 @@ void Label::calc_minimum_size() {
 
     auto min_size = get_text_minimum_size();
 
+    if (clip) {
+        min_size.x = 0.0f;
+    }
+
     // A Label has a minimal height even when the text is empty.
     min_size.y = std::max(min_size.y, (float)get_font_size());
 
     calculated_minimum_size = min_size;
 
-    if (size.x < min_size.x) {
+    if (!clip && size.x < min_size.x) {
         size.x = min_size.x;
     }
     if (size.y < min_size.y) {
