@@ -3,6 +3,9 @@
 **VecGui** is a high-performance, GPU-accelerated vector GUI framework for C++, heavily inspired by the Godot Engine's
 UI architecture.
 
+[![CMake](https://github.com/floppyhammer/vecgui/actions/workflows/cmake.yml/badge.svg?branch=master)](https://github.com/floppyhammer/vecgui/actions/workflows/cmake.yml)
+[![Android](https://github.com/floppyhammer/vecgui/actions/workflows/android.yml/badge.svg?branch=master)](https://github.com/floppyhammer/vecgui/actions/workflows/android.yml)
+[![Format](https://github.com/floppyhammer/vecgui/actions/workflows/format.yml/badge.svg?branch=master)](https://github.com/floppyhammer/vecgui/actions/workflows/format.yml)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS-lightgrey)
 ![Backend](https://img.shields.io/badge/backend-Vulkan%20%7C%20Metal%20%7C%20OpenGL-red)
